@@ -260,6 +260,9 @@
 #define BMI160_AUX_IF_2_ADDR                      UINT8_C(0x4D)
 #define BMI160_AUX_IF_3_ADDR                      UINT8_C(0x4E)
 #define BMI160_AUX_IF_4_ADDR                      UINT8_C(0x4F)
+
+
+// interrupt adress
 #define BMI160_INT_ENABLE_0_ADDR                  UINT8_C(0x50)
 #define BMI160_INT_ENABLE_1_ADDR                  UINT8_C(0x51)
 #define BMI160_INT_ENABLE_2_ADDR                  UINT8_C(0x52)
@@ -285,6 +288,7 @@
 #define BMI160_INT_ORIENT_1_ADDR                  UINT8_C(0x66)
 #define BMI160_INT_FLAT_0_ADDR                    UINT8_C(0x67)
 #define BMI160_INT_FLAT_1_ADDR                    UINT8_C(0x68)
+
 #define BMI160_FOC_CONF_ADDR                      UINT8_C(0x69)
 #define BMI160_CONF_ADDR                          UINT8_C(0x6A)
 
@@ -735,9 +739,9 @@ enum BMI160Channel {
     /*! Map both channels */
     BMI160_INT_CHANNEL_BOTH
 };
-
+// error handling for bmi160
 enum StatusType{
-    BMI160_OK,
+    BMI160_OK = INT8_C(0),
     BMI160_E_NULL_PTR,
     BMI160_COM_FAIL,
     BMI160_E_DEV_NOT_FOUND,

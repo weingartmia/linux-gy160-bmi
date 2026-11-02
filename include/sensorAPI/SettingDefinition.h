@@ -17,13 +17,13 @@
 struct Setting
 {
     /*! Chip Id */
-    uint8_t chipId;
+    uint8_t chipId; 
 
     /*! Device Id */
-    uint8_t id;
+    uint8_t id;// for i2c or spi
 
     /*! 0 - I2C , 1 - SPI Interface */
-    Interface interface = I2C;
+    Interface interface = I2C; // DEFAULT IS I2C
 
     // Run FOC calibration at start
     bool runFOC = false; 
@@ -34,7 +34,7 @@ struct Setting
     enum bmi160_any_sig_motion_active_interrupt_state any_sig_sel;
 
     /*! Structure to configure Accel sensor */
-    struct bmi160_cfg accel_cfg;
+    struct SensorConfig accelConfig;
 
     /*! Structure to hold previous/old accel config parameters.
      * This is used at driver level to prevent overwriting of same
@@ -42,7 +42,7 @@ struct Setting
     // struct bmi160_cfg prev_accel_cfg;
 
     /*! Structure to configure Gyro sensor */
-    struct bmi160_cfg gyro_cfg;
+    struct SensorConfig gyroConfig;
 
     /*! Structure to hold previous/old gyro config parameters.
      * This is used at driver level to prevent overwriting of same
@@ -67,6 +67,14 @@ struct Setting
 };
 
 
+struct SensorConfig{
+    uint8_t power;
+    uint8_t outputDataRange;
+    uint8_t rate;
+    uint8_t bandwidth;
+
+};
+
 struct SensorData{
     std::array<int16_t,3> gyro;
     std::array<int16_t,3> accel;
@@ -74,13 +82,124 @@ struct SensorData{
 
 
 };
-struct DataReady {};                                         // nothing to configure
-struct AnyMotion  { uint8_t threshold; uint8_t duration; };
-struct NoMotion   { uint8_t threshold; uint8_t duration; };
 
-using Interrupt = std::variant<DataReady, AnyMotion, NoMotion>;
+// -------- INT pin interrupt state settings -----------
+struct DataReady {};
+
+enum class SigSkip  : uint8_t { S1_5, S3, S6, S12 };
+enum class SigProof : uint8_t { S0_25, S0_5, S1, S2 };
+
+struct SigMotion {                        // shares the any-motion output
+    double   threshold_mg = 200;
+    SigSkip  skip  = SigSkip::S1_5;
+    SigProof proof = SigProof::S0_25;
+};
+struct AnyMotion  { 
+    uint8_t thresholdMG =100; 
+    uint8_t samples= 2; 
+    bool x= true, y= true, z= true;
+};
+struct NoMotion   { 
+    uint8_t threshold; 
+    uint8_t duration;
+    bool x= true, y= true, z= true;
+ };
+
+enum class TapShock  : uint8_t { Ms50, Ms75 }; // milis
+enum class TapQuiet  : uint8_t { Ms30, Ms20 };
+enum class TapWindow : uint8_t { Ms50, Ms100, Ms150, Ms200, Ms250, Ms375, Ms500, Ms700 };
+struct Tap {
+    bool      double_tap   = false;
+    double    threshold_mg = 700;
+    TapShock  shock  = TapShock::Ms50;
+    TapQuiet  quiet  = TapQuiet::Ms30;
+    TapWindow window = TapWindow::Ms250;   // maximum gap before the second tap
+};
+
+struct Orientation {
+    uint8_t mode = 0;             // 0 symmetrical, 1 high asymmetrical, 2 low asymmetrical
+    uint8_t blocking = 2;          // 0..3
+    uint8_t hysteresis_raw = 1;           // 0..15
+    uint8_t theta_raw = 8;                // 0..63, blocking angle
+    bool up_down = true;
+    bool axes_exchange = false;
+};
+
+struct Flat {
+    uint8_t theta_raw = 8;                // 0..63
+    uint8_t hold = 1;                     // 0..3 -> 0, 640, 1280, 2560 ms
+    uint8_t hysteresis_raw = 0;           // 0..7
+};
+
+struct LowG {                             // free fall
+    double  threshold_mg = 375;
+    double  duration_ms  = 20;
+    uint8_t hysteresis_raw = 1;           // 0..3
+    bool    all_axes = true;              // require all three axes below the threshold
+};
+
+struct HighG {                            // shock
+    double  threshold_mg = 2000;
+    double  duration_ms  = 20;
+    uint8_t hysteresis_raw = 2;           // 0..3
+    bool x = true, y = true, z = true;
+};
+
+struct StepDetect{
+    uint16_t stepDetectorEn = 1;
+    uint16_t minThreshold = 2;
+    uint16_t steptime_min = 3;
+    uint16_t step_detector_mode = 2;
+    uint16_t step_min_buf = 3;
+};
+
+struct INTPinConfig{
+
+    Polarity polarity = Polarity::ActiveHigh;
+    Drive drive =  Drive::PushPull;
+    Trigger trigger = Trigger::Edge;
+    Latch latch = Latch::None;
 
 
+};
+
+
+// only one valid interrupt at time
+
+using InterruptEvent = std::variant<DataReady, AnyMotion, SigMotion, NoMotion, Tap, Orientation, Flat, LowG, HighG, StepDetect>;
+
+
+
+
+
+struct FIFOInfo{
+    uint8_t *data;
+
+    /*! While calling the API  "bmi160_get_fifo_data" , length stores
+     *  number of bytes in FIFO to be read (specified by user as input)
+     *  and after execution of the API ,number of FIFO data bytes
+     *  available is provided as an output to user
+     */
+    uint16_t length;
+    /*! FIFO time enable */
+    uint8_t fifoTimeEnable;
+    /*! Enabling of the FIFO header to stream in header mode */
+    uint8_t fifoHeaderEnable;
+    /*! Streaming of the Accelerometer, Gyroscope
+     * sensor data or both in FIFO */
+    uint8_t fifoDataEnable;
+    /*! Will be equal to length when no more frames are there to parse */
+    uint16_t acceByteStartiIdx;
+    /*! Will be equal to length when no more frames are there to parse */
+    uint16_t gyroByteStartIdx;
+    /*! Will be equal to length when no more frames are there to parse */
+    // uint16_t aux_byte_start_idx;
+    /*! Value of FIFO sensor time time */
+    uint32_t sensorTime;
+    /*! Value of Skipped frame counts */
+    uint8_t skippedFrameCount;
+    
+}
 // struct bmi160INTSetting
 // {
 //     /*! Interrupt channel */
@@ -103,15 +222,6 @@ using Interrupt = std::variant<DataReady, AnyMotion, NoMotion>;
 // };
 
 
-struct INTPinConfig{
-
-    Polarity polarity = Polarity::ActiveHigh;
-    Drive drive =  Drive::PushPull;
-    Trigger trigger = Trigger::Edge;
-    Latch latch = Latch::None;
-
-
-};
 
 
 
