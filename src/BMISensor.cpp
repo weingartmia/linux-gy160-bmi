@@ -141,7 +141,7 @@ StatusType BMISensor::_BMISetRegs(uint8_t reg_addr, uint8_t *data, uint16_t len)
         {
             rslt = _write(dev->id, reg_addr, data, len);
             /* Kindly refer bmi160 data sheet section 3.2.4 */
-            dev->delay_ms(1);
+            delay(1);
         }
         else
         {
@@ -152,7 +152,7 @@ StatusType BMISensor::_BMISetRegs(uint8_t reg_addr, uint8_t *data, uint16_t len)
                 rslt = _write(this->_setting.id, reg_addr, &data[count], 1);
                 reg_addr++;
                 /* Kindly refer bmi160 data sheet section 3.2.4 */
-                dev->delay_ms(1);
+                delay(1);
             }
         }
 
@@ -187,6 +187,7 @@ StatusType BMISensor::_BMIGetRegs(uint8_t reg_addr, uint8_t *data, uint16_t len)
 }
 
 
+
 // -----------Gyro and Accel sensors definition ------------
 
 StatusType GyroSensor::setGyroPower(){
@@ -201,14 +202,12 @@ StatusType GyroSensor::setGyroPower(){
             if (cachedPower == BMI160_GYRO_SUSPEND_MODE)
             {
                 /* Delay of 80 ms - datasheet Table 24 */
-                dev->delay_ms(BMI160_GYRO_DELAY_MS);
+                delay(BMI160_GYRO_DELAY_MS);
             }
-            else if ((dev->prev_gyro_cfg.power == BMI160_GYRO_FASTSTARTUP_MODE) &&
-                     (dev->gyro_cfg.power == BMI160_GYRO_NORMAL_MODE))
-            {
+            else if ((dev->prev_gyro_cfg.power == BMI160_GYRO_FASTSTARTUP_MODE) &&(dev->gyro_cfg.power == BMI160_GYRO_NORMAL_MODE)){
                 /* This delay is required for transition from
                  * fast-startup mode to normal mode - datasheet Table 3 */
-                dev->delay_ms(10);
+                delay(10);
             }
             // else
             // {

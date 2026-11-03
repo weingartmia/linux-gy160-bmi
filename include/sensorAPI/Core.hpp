@@ -1,5 +1,9 @@
 #include <stdint.h>
 #include <stddef.h>
+#include "include/sensorAPI/SettingDefinition.h"
+#include "include/sensorAPI/bufferDefinition.h"
+
+
 
 class I2CBus{
 
@@ -24,6 +28,12 @@ class FIFOHandling{
         int8_t getFIFOData();
         
 
+};
+
+
+class IntEvent{
+    public:
+    StatusType MapFeatureInterrupt(const struct bmi160_int_settg *int_config, const struct bmi160_dev *dev);
 };
 
 class CalibrationFOC{

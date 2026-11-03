@@ -50,6 +50,8 @@ class BMISensor{
         bool _isConfigValid(); 
         // **** INT pin output setting ****
 
+        StatusType _MapFeatureInterrupt(const struct bmi160_int_settg *int_config, const struct bmi160_dev *dev);
+
 
         // ****General API for reading and writing data to chip****
 

@@ -263,31 +263,31 @@
 
 
 // interrupt adress
-#define BMI160_INT_ENABLE_0_ADDR                  UINT8_C(0x50)
-#define BMI160_INT_ENABLE_1_ADDR                  UINT8_C(0x51)
-#define BMI160_INT_ENABLE_2_ADDR                  UINT8_C(0x52)
-#define BMI160_INT_OUT_CTRL_ADDR                  UINT8_C(0x53)
-#define BMI160_INT_LATCH_ADDR                     UINT8_C(0x54)
-#define BMI160_INT_MAP_0_ADDR                     UINT8_C(0x55)
-#define BMI160_INT_MAP_1_ADDR                     UINT8_C(0x56)
-#define BMI160_INT_MAP_2_ADDR                     UINT8_C(0x57)
-#define BMI160_INT_DATA_0_ADDR                    UINT8_C(0x58)
-#define BMI160_INT_DATA_1_ADDR                    UINT8_C(0x59)
-#define BMI160_INT_LOWHIGH_0_ADDR                 UINT8_C(0x5A)
-#define BMI160_INT_LOWHIGH_1_ADDR                 UINT8_C(0x5B)
-#define BMI160_INT_LOWHIGH_2_ADDR                 UINT8_C(0x5C)
-#define BMI160_INT_LOWHIGH_3_ADDR                 UINT8_C(0x5D)
-#define BMI160_INT_LOWHIGH_4_ADDR                 UINT8_C(0x5E)
-#define BMI160_INT_MOTION_0_ADDR                  UINT8_C(0x5F)
-#define BMI160_INT_MOTION_1_ADDR                  UINT8_C(0x60)
-#define BMI160_INT_MOTION_2_ADDR                  UINT8_C(0x61)
-#define BMI160_INT_MOTION_3_ADDR                  UINT8_C(0x62)
-#define BMI160_INT_TAP_0_ADDR                     UINT8_C(0x63)
-#define BMI160_INT_TAP_1_ADDR                     UINT8_C(0x64)
-#define BMI160_INT_ORIENT_0_ADDR                  UINT8_C(0x65)
-#define BMI160_INT_ORIENT_1_ADDR                  UINT8_C(0x66)
-#define BMI160_INT_FLAT_0_ADDR                    UINT8_C(0x67)
-#define BMI160_INT_FLAT_1_ADDR                    UINT8_C(0x68)
+// #define BMI160_INT_ENABLE_0_ADDR                  UINT8_C(0x50) -> INTAdress::interruptAdress
+// #define BMI160_INT_ENABLE_1_ADDR                  UINT8_C(0x51)
+// #define BMI160_INT_ENABLE_2_ADDR                  UINT8_C(0x52)
+// #define BMI160_INT_OUT_CTRL_ADDR                  UINT8_C(0x53)
+// #define BMI160_INT_LATCH_ADDR                     UINT8_C(0x54)
+// #define BMI160_INT_MAP_0_ADDR                     UINT8_C(0x55)
+// #define BMI160_INT_MAP_1_ADDR                     UINT8_C(0x56)
+// #define BMI160_INT_MAP_2_ADDR                     UINT8_C(0x57)
+// #define BMI160_INT_DATA_0_ADDR                    UINT8_C(0x58)
+// #define BMI160_INT_DATA_1_ADDR                    UINT8_C(0x59)
+// #define BMI160_INT_LOWHIGH_0_ADDR                 UINT8_C(0x5A)
+// #define BMI160_INT_LOWHIGH_1_ADDR                 UINT8_C(0x5B)
+// #define BMI160_INT_LOWHIGH_2_ADDR                 UINT8_C(0x5C)
+// #define BMI160_INT_LOWHIGH_3_ADDR                 UINT8_C(0x5D)
+// #define BMI160_INT_LOWHIGH_4_ADDR                 UINT8_C(0x5E)
+// #define BMI160_INT_MOTION_0_ADDR                  UINT8_C(0x5F)
+// #define BMI160_INT_MOTION_1_ADDR                  UINT8_C(0x60)
+// #define BMI160_INT_MOTION_2_ADDR                  UINT8_C(0x61)
+// #define BMI160_INT_MOTION_3_ADDR                  UINT8_C(0x62)
+// #define BMI160_INT_TAP_0_ADDR                     UINT8_C(0x63)
+// #define BMI160_INT_TAP_1_ADDR                     UINT8_C(0x64)
+// #define BMI160_INT_ORIENT_0_ADDR                  UINT8_C(0x65)
+// #define BMI160_INT_ORIENT_1_ADDR                  UINT8_C(0x66)
+// #define BMI160_INT_FLAT_0_ADDR                    UINT8_C(0x67)
+// #define BMI160_INT_FLAT_1_ADDR                    UINT8_C(0x68)
 
 #define BMI160_FOC_CONF_ADDR                      UINT8_C(0x69)
 #define BMI160_CONF_ADDR                          UINT8_C(0x6A)
@@ -305,7 +305,7 @@
 
 /** Error code definitions */
 // #define BMI160_OK                                 INT8_C(0)
-// #define BMI160_E_NULL_PTR                         INT8_C(-1)
+// #define BMI160_E_NULL_PTR                         INT8_C(-1) -> StatusType enum
 // #define BMI160_E_COM_FAIL                         INT8_C(-2)
 // #define BMI160_E_DEV_NOT_FOUND                    INT8_C(-3)
 // #define BMI160_E_OUT_OF_RANGE                     INT8_C(-4)
@@ -663,40 +663,62 @@
 
 
 
+
+namespace INTAdress{
+    namespace interruptAdress{
+        constexpr uint8_t BMI160_INT_ENABLE_0_ADDR       =           UINT8_C(0x50);
+        constexpr uint8_t BMI160_INT_ENABLE_1_ADDR        =          UINT8_C(0x51);
+        constexpr uint8_t BMI160_INT_ENABLE_2_ADDR         =         UINT8_C(0x52);
+        constexpr uint8_t BMI160_INT_OUT_CTRL_ADDR       =           UINT8_C(0x53);
+        constexpr uint8_t BMI160_INT_LATCH_ADDR   =                  UINT8_C(0x54);
+        constexpr uint8_t BMI160_INT_MAP_0_ADDR   =                  UINT8_C(0x55);
+        constexpr uint8_t BMI160_INT_MAP_1_ADDR  =                   UINT8_C(0x56);
+        constexpr uint8_t BMI160_INT_MAP_2_ADDR    =                 UINT8_C(0x57);
+        constexpr uint8_t BMI160_INT_DATA_0_ADDR        =            UINT8_C(0x58);
+        constexpr uint8_t BMI160_INT_DATA_1_ADDR        =            UINT8_C(0x59);
+        constexpr uint8_t BMI160_INT_LOWHIGH_0_ADDR     =            UINT8_C(0x5A);
+        constexpr uint8_t BMI160_INT_LOWHIGH_1_ADDR     =            UINT8_C(0x5B);
+        constexpr uint8_t BMI160_INT_LOWHIGH_2_ADDR     =            UINT8_C(0x5C);
+        constexpr uint8_t BMI160_INT_LOWHIGH_3_ADDR     =            UINT8_C(0x5D);
+        constexpr uint8_t BMI160_INT_LOWHIGH_4_ADDR     =            UINT8_C(0x5E);
+        constexpr uint8_t BMI160_INT_MOTION_0_ADDR      =            UINT8_C(0x5F);
+        constexpr uint8_t BMI160_INT_MOTION_1_ADDR      =            UINT8_C(0x60);
+        constexpr uint8_t BMI160_INT_MOTION_2_ADDR      =            UINT8_C(0x61);
+        constexpr uint8_t BMI160_INT_MOTION_3_ADDR      =            UINT8_C(0x62);
+        constexpr uint8_t BMI160_INT_TAP_0_ADDR         =            UINT8_C(0x63);
+        constexpr uint8_t BMI160_INT_TAP_1_ADDR         =            UINT8_C(0x64);
+        constexpr uint8_t BMI160_INT_ORIENT_0_ADDR      =            UINT8_C(0x65);
+        constexpr uint8_t BMI160_INT_ORIENT_1_ADDR      =            UINT8_C(0x66);
+        constexpr uint8_t BMI160_INT_FLAT_0_ADDR        =            UINT8_C(0x67);
+        constexpr uint8_t BMI160_INT_FLAT_1_ADDR        =            UINT8_C(0x68);
+
+    }
+
+
+}
 enum BMI160IntTypes {
     /*! Slope/Any-motion interrupt */
     BMI160_ACC_ANY_MOTION_INT,
-
     /*! Significant motion interrupt */
     BMI160_ACC_SIG_MOTION_INT,
-
     /*! Step detector interrupt */
     BMI160_STEP_DETECT_INT,
-
     /*! double tap interrupt */
     BMI160_ACC_DOUBLE_TAP_INT,
-
     /*! single tap interrupt */
     BMI160_ACC_SINGLE_TAP_INT,
-
     /*! orientation interrupt */
     BMI160_ACC_ORIENT_INT,
-
     /*! flat interrupt */
     BMI160_ACC_FLAT_INT,
-
     /*! high-g interrupt */
     BMI160_ACC_HIGH_G_INT,
-
     /*! low-g interrupt */
     BMI160_ACC_LOW_G_INT,
-
     /*! slow/no-motion interrupt */
     BMI160_ACC_SLOW_NO_MOTION_INT,
-
     /*! data ready interrupt  */
     BMI160_ACC_GYRO_DATA_RDY_INT,
-
     /*! fifo full interrupt */
     BMI160_ACC_GYRO_FIFO_FULL_INT,
 
@@ -741,23 +763,20 @@ enum BMI160Channel {
 };
 // error handling for bmi160
 enum StatusType{
-    BMI160_OK = INT8_C(0),
-    BMI160_E_NULL_PTR,
-    BMI160_COM_FAIL,
-    BMI160_E_DEV_NOT_FOUND,
-    BMI160_E_OUT_OF_RANGE,
-    BMI160_E_INVALID_INPUT,
-    BMI160_E_ACCEL_ODR_BW_INVALID,
-    BMI160_E_GYRO_ODR_BW_INVALID,
-    BMI160_E_LWP_PRE_FLTR_INT_INVALID,
-    BMI160_E_LWP_PRE_FLTR_IVALID,
-    BMI160_E_AUX_NOT_FOUND,
-    BMI160_E_FOC_FAILURE,
-    BMI160_E_READ_WRITE_LENGTH_INVALID,
-    BMI160_E_INVALID_CONFIG
-
-
-
+    BMI160_OK     =                            INT8_C(0),
+    BMI160_E_NULL_PTR  =                       INT8_C(-1),
+    BMI160_E_COM_FAIL    =                     INT8_C(-2),
+    BMI160_E_DEV_NOT_FOUND  =                  INT8_C(-3),
+    BMI160_E_OUT_OF_RANGE    =                 INT8_C(-4),
+    BMI160_E_INVALID_INPUT  =                  INT8_C(-5),
+    BMI160_E_ACCEL_ODR_BW_INVALID  =           INT8_C(-6),
+    BMI160_E_GYRO_ODR_BW_INVALID   =           INT8_C(-7),
+    BMI160_E_LWP_PRE_FLTR_INT_INVALID  =       INT8_C(-8),
+    BMI160_E_LWP_PRE_FLTR_INVALID  =           INT8_C(-9),
+    BMI160_E_AUX_NOT_FOUND   =                 INT8_C(-10),
+    BMI160_E_FOC_FAILURE    =                  INT8_C(-11),
+    BMI160_E_READ_WRITE_LENGTH_INVALID   =     INT8_C(-12),
+    BMI160_E_INVALID_CONFIG       =            INT8_C(-13)
 };
 
 enum Interface{
