@@ -11,7 +11,7 @@
 #else
 #include <stdint.h>
 #include <stddef.h>
-#include <functional>
+
 #endif
 
 // class FOCHandling{
@@ -34,47 +34,39 @@ class BMISensor{
         SensorData read();
 
       // typedef int8_t (*_read)(uint8_t dev_addr, uint8_t reg_addr, uint8_t *data, uint16_t len);
-        typedef int8_t (*_write)(uint8_t dev_addr, uint8_t reg_addr, uint8_t *read_data, uint16_t len);
-        typedef std::function<int8_t(uint8_t, uint8_t, uint8_t*, uint16_t)> _read;
 
     private:
 
         I2CBus* i2c;
         SPIBus* spi;
         FIFOHandling  fifoHandling;
+        IntEvent intEvent;
+        
 
         // ****Init functions****
         StatusType _initBMI(); // Selecting i2c/spi and reading chip id
         StatusType _setPower(); // Set power to normal for full rate sampling for given frequency
         StatusType _setInterface(); 
         bool _isConfigValid(); 
-        // **** INT pin output setting ****
-
-        StatusType _MapFeatureInterrupt(const struct bmi160_int_settg *int_config, const struct bmi160_dev *dev);
-
-
-        // ****General API for reading and writing data to chip****
-
-        _read busReadAction; // typedef for definition in action 
-        _write busWriteAction;
-
-        int8_t _read(uint8_t dev_addr, uint8_t reg_addr, uint8_t* data, uint16_t len);
-        int8_t _write(uint8_t dev_addr, uint8_t reg_addr, uint8_t *read_data, uint16_t len);
-
-        
+    
+   
         // ****Global Setting Operations**** 
         StatusType _SoftReset();
+
+        // self tests
        
 
         protected:
         // **** Usefull for gyro and accel sensor****
-
+            Register* reg;
             Setting _setting;
+            StatusType _setConfig(const uint8_t configAdress, const uint8_t rangeAdress);
+            StatusType _prepareBuffer(uint8_t *data, const uint8_t adress);
+            StatusType _processBitSetting(uint8_t *data, const uint8_t mask, const uint8_t threshold, uint8_t settingValue);
+           
 
-            StatusType _BMISetRegs(uint8_t reg_addr, uint8_t *data, uint16_t len);
-            StatusType _BMIGetRegs(uint8_t reg_addr, uint8_t *data, uint16_t len);
 
-            void delay(uint32_t ms);
+            
 
 };
 
@@ -82,13 +74,17 @@ class BMISensor{
 class GyroSensor : public BMISensor{
     public:
         uint8_t cachedPower = BMI160_GYRO_SUSPEND_MODE;
+      
         StatusType setGyroPower();
+
+        
 
 };
 class AccelSensor: public BMISensor{
     public:
         uint8_t cachedPower = BMI160_ACCEL_SUSPEND_MODE;
         StatusType setAccelPower();
+     
 };
 
 #endif

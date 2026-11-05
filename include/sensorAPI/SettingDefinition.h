@@ -14,57 +14,6 @@
 #endif
 
 
-struct Setting
-{
-    /*! Chip Id */
-    uint8_t chipId; 
-
-    /*! Device Id */
-    uint8_t id;// for i2c or spi
-
-    /*! 0 - I2C , 1 - SPI Interface */
-    Interface interface = I2C; // DEFAULT IS I2C
-
-    // Run FOC calibration at start
-    bool runFOC = false; 
-
-    /*! Hold active interrupts status for any and sig motion
-     *  0 - Any-motion enable, 1 - Sig-motion enable,
-     *  -1 neither any-motion nor sig-motion selected */
-    enum bmi160_any_sig_motion_active_interrupt_state any_sig_sel;
-
-    /*! Structure to configure Accel sensor */
-    struct SensorConfig accelConfig;
-
-    /*! Structure to hold previous/old accel config parameters.
-     * This is used at driver level to prevent overwriting of same
-     * data, hence user does not change it in the code */
-    // struct bmi160_cfg prev_accel_cfg;
-
-    /*! Structure to configure Gyro sensor */
-    struct SensorConfig gyroConfig;
-
-    /*! Structure to hold previous/old gyro config parameters.
-     * This is used at driver level to prevent overwriting of same
-     * data, hence user does not change it in the code */
-    // struct bmi160_cfg prev_gyro_cfg;
-
-    /*! Structure to configure the auxiliary sensor */
-    // struct bmi160_aux_cfg aux_cfg;
-
-    /*! Structure to hold previous/old aux config parameters.
-     * This is used at driver level to prevent overwriting of same
-     * data, hence user does not change it in the code */
-    // struct bmi160_aux_cfg prev_aux_cfg;
-
-    /*! FIFO related configurations */
-    struct bmi160_fifo_frame *fifo;
-
-  
-
-    /*! User set read/write length */
-    uint16_t read_write_len;
-};
 
 
 struct SensorConfig{
@@ -168,7 +117,31 @@ struct INTPinConfig{
 
 using InterruptEvent = std::variant<DataReady, AnyMotion, SigMotion, NoMotion, Tap, Orientation, Flat, LowG, HighG, StepDetect>;
 
+enum class Route { None, Int1, Int2, Both };
 
+struct EventMap {
+    uint8_t reg1, mask1;        // register and bit for INT1
+    uint8_t reg2, mask2;        // register and bit for INT2
+};
+
+// one overload per event; the compiler picks it, so there is no table and no enum order to keep in sync
+constexpr EventMap eventMap(const DataReady&) {
+    return {INTAdress::interruptAdress::BMI160_INT_MAP_1_ADDR, INTAdress::mask::BMI160_INT1_DATA_READY_MASK, INTAdress::interruptAdress::BMI160_INT_MAP_1_ADDR, INTAdress::mask::BMI160_INT2_DATA_READY_MASK};
+}
+constexpr EventMap eventMap(const AnyMotion&) {
+    return {INTAdress::interruptAdress::BMI160_INT_MAP_0_ADDR, INTAdress::mask::BMI160_INT1_SLOPE_MASK, INTAdress::interruptAdress::BMI160_INT_MAP_2_ADDR, INTAdress::mask::BMI160_INT2_SLOPE_MASK};
+}
+constexpr EventMap eventMap(const SigMotion&) {              //  shares the any-motion output with any no and significal
+    return {INTAdress::interruptAdress::BMI160_INT_MAP_0_ADDR, INTAdress::mask::BMI160_INT1_SLOPE_MASK, INTAdress::interruptAdress::BMI160_INT_MAP_2_ADDR, INTAdress::mask::BMI160_INT2_SLOPE_MASK};
+}
+constexpr EventMap eventMap(const NoMotion&) {
+    return {INTAdress::interruptAdress::BMI160_INT_MAP_0_ADDR, INTAdress::mask::BMI160_INT1_NO_MOTION_MASK, INTAdress::interruptAdress::BMI160_INT_MAP_2_ADDR, INTAdress::mask::BMI160_INT2_NO_MOTION_MASK};
+}
+constexpr EventMap eventMap(const Tap& t) {                  // depends on a runtime setting, so a function is the right shape
+    return t.double_tap
+        ? EventMap{INTAdress::interruptAdress::BMI160_INT_MAP_0_ADDR, INTAdress::mask::BMI160_INT1_DOUBLE_TAP_MASK,INTAdress::interruptAdress::BMI160_INT_MAP_2_ADDR, INTAdress::mask::BMI160_INT2_DOUBLE_TAP_MASK}
+        : EventMap{INTAdress::interruptAdress::BMI160_INT_MAP_0_ADDR, INTAdress::mask::BMI160_INT1_SINGLE_TAP_MASK, INTAdress::interruptAdress::BMI160_INT_MAP_2_ADDR, INTAdress::mask::BMI160_INT2_SINGLE_TAP_MASK};
+}
 
 
 
@@ -291,6 +264,59 @@ struct FIFOInfo{
 // #define BMI160_E_READ_WRITE_LENGTH_INVALID        INT8_C(-12)
 // #define BMI160_E_INVALID_CONFIG                   INT8_C(-13)
 
+struct Setting
+{
+    /*! Chip Id */
+    uint8_t chipId; 
+
+    /*! Device Id */
+    uint8_t id;// for i2c or spi
+
+    /*! 0 - I2C , 1 - SPI Interface */
+    Interface interface = I2C; // DEFAULT IS I2C
+
+    // Run FOC calibration at start
+    bool runFOC = false; 
+
+    /*! Hold active interrupts status for any and sig motion
+     *  0 - Any-motion enable, 1 - Sig-motion enable,
+     *  -1 neither any-motion nor sig-motion selected */
+    enum bmi160_any_sig_motion_active_interrupt_state any_sig_sel;
+
+    /*! Structure to configure Accel sensor */
+    struct SensorConfig accelConfig;
+
+    /*! Structure to hold previous/old accel config parameters.
+     * This is used at driver level to prevent overwriting of same
+     * data, hence user does not change it in the code */
+    // struct bmi160_cfg prev_accel_cfg;
+
+    /*! Structure to configure Gyro sensor */
+    struct SensorConfig gyroConfig;
+
+    /*! Structure to hold previous/old gyro config parameters.
+     * This is used at driver level to prevent overwriting of same
+     * data, hence user does not change it in the code */
+    // struct bmi160_cfg prev_gyro_cfg;
+
+    /*! Structure to configure the auxiliary sensor */
+    // struct bmi160_aux_cfg aux_cfg;
+
+    /*! Structure to hold previous/old aux config parameters.
+     * This is used at driver level to prevent overwriting of same
+     * data, hence user does not change it in the code */
+    // struct bmi160_aux_cfg prev_aux_cfg;
+
+    /*! FIFO related configurations */
+    struct bmi160_fifo_frame *fifo;
+
+    Route channel = Route::Int1;
+
+  
+
+    /*! User set read/write length */
+    uint16_t read_write_len;
+};
 
 
 #endif

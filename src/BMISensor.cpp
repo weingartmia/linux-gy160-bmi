@@ -8,38 +8,25 @@
 // #include "BMI160_SensorAPI/bmi160_defs.h"
 
 BMISensor::BMISensor(Setting setting): 
-_setting(setting)
+_setting(setting),
+
+fifoHandling(reg),
+intEvent(reg)
 {
+    
     
 }
 // --------------- Public API --------------
 void BMISensor::init(){
+    _initBMI();
+    intEvent.MapFeatureInterrupt(,this->_setting.channel);
 
 }
 
 SensorData BMISensor::read(){
 
 }
-// ----------Private API----------
 
-int8_t BMISensor::_read(uint8_t dev_addr, uint8_t reg_addr, uint8_t *data, uint16_t len){
-    if (this->busReadAction){
-        this->busReadAction(dev_addr,reg_addr,data,len);
-    }
-
-}
-
-int8_t BMISensor::_write(uint8_t dev_addr, uint8_t reg_addr, uint8_t *read_data, uint16_t len){
-    if (busWriteAction){
-        busWriteAction(dev_addr,reg_addr,read_data,len);
-    }
-
-}
-
-void BMISensor:: delay(uint32_t ms){
-    usleep(mx*1000);
-
-}
 // --------------- Init--------------
 StatusType BMISensor::_initBMI(){
     StatusType rslt = BMI160_OK;
@@ -60,7 +47,7 @@ StatusType BMISensor::_initBMI(){
         while ((tryFails--) && (this->_setting.chipId != BMI160_CHIP_ID))
         {
             /* Read chip_id */
-            rslt = _BMIGetRegs(BMI160_CHIP_ID_ADDR, &this->_setting.chipId, 1);
+            rslt = reg->BMIGetRegs(BMI160_CHIP_ID_ADDR, &this->_setting.chipId, 1);
         }
 
         if ((rslt == BMI160_OK) && (this->_setting.chipId == BMI160_CHIP_ID))
@@ -76,6 +63,8 @@ StatusType BMISensor::_initBMI(){
         }
     }
 
+    
+
     return rslt;
 
 
@@ -88,17 +77,22 @@ StatusType BMISensor::_setInterface(){
         this->_setting.id= BMI160_I2C_INTF;
         
       
-        busReadAction = [this](uint8_t dev_addr, uint8_t reg_addr, uint8_t *data, uint16_t len){ return this->i2c->linuxI2CRead(dev_addr, reg_addr,data, len);};
-        busWriteAction = [this](uint8_t dev_addr, uint8_t reg_addr, uint8_t *read_data, uint16_t len){ return this->i2c->linuxI2CWrite(dev_addr,reg_addr, read_data, len);};
+        // busReadAction = [this](uint8_t dev_addr, uint8_t reg_addr, uint8_t *data, uint16_t len){ return this->i2c->linuxI2CRead(dev_addr, reg_addr,data, len);};
+        // reg->busWriteAction = [this](uint8_t dev_addr, uint8_t reg_addr, uint8_t *read_data, uint16_t len){ return this->i2c->linuxI2CWrite(dev_addr,reg_addr, read_data, len);};
+        reg->setCallback([this](uint8_t dev_addr, uint8_t reg_addr, uint8_t *read_data, uint16_t len){ return this->i2c->linuxI2CWrite(dev_addr,reg_addr, read_data, len);},[this](uint8_t dev_addr, uint8_t reg_addr, uint8_t *data, uint16_t len){ return this->i2c->linuxI2CRead(dev_addr, reg_addr,data, len);} );
     }
     else if  (this->_setting.interface == SPI){
         this->_setting.id = BMI160_SPI_INTF;
 
         this->spi = new SPIBus();
-        busReadAction = [this](uint8_t dev_addr, uint8_t reg_addr, uint8_t *data, uint16_t len){return this->spi->linuxSPIRead(dev_addr,reg_addr,data,len);};
-        busWriteAction = [this](uint8_t dev_addr, uint8_t reg_addr, uint8_t *read_data, uint16_t len){return this->spi->linuxSPIWrite(dev_addr,reg_addr,read_data,len);};
+        // busReadAction = [this](uint8_t dev_addr, uint8_t reg_addr, uint8_t *data, uint16_t len){return this->spi->linuxSPIRead(dev_addr,reg_addr,data,len);};
+        // busWriteAction = [this](uint8_t dev_addr, uint8_t reg_addr, uint8_t *read_data, uint16_t len){return this->spi->linuxSPIWrite(dev_addr,reg_addr,read_data,len);};
 
-        rslt = _BMIGetRegs(BMI160_SPI_COMM_TEST_ADDR, &data, 1);
+        reg->setCallback([this](uint8_t dev_addr, uint8_t reg_addr, uint8_t *read_data, uint16_t len){return this->spi->linuxSPIWrite(dev_addr,reg_addr,read_data,len);},[this](uint8_t dev_addr, uint8_t reg_addr, uint8_t *data, uint16_t len){return this->spi->linuxSPIRead(dev_addr,reg_addr,data,len);});
+
+        uint8_t data = 0; // spi needs dummy test
+        StatusType rslt = reg->BMIGetRegs(BMI160_SPI_COMM_TEST_ADDR, &data, 1);
+        if (rslt != BMI160_OK) return rslt;
     }
 
     return rslt;
@@ -121,71 +115,89 @@ bool BMISensor::_isConfigValid(){
     return true;
     
 }
-StatusType BMISensor::_BMISetRegs(uint8_t reg_addr, uint8_t *data, uint16_t len){
 
-    StatusType rslt = BMI160_OK;
-    uint8_t count = 0;
 
-    if (len == 0)
+StatusType BMISensor :: _setConfig(const uint8_t configAdress, const uint8_t rangeAdress){
+    
+    uint8_t data[2] = { 0 };
+
+    StatusType rslt = _prepareBuffer(data, configAdress);
+    if (rslt == BMI160_OK)
     {
-        rslt = BMI160_E_READ_WRITE_LENGTH_INVALID;
+        /* Write output data rate and bandwidth */
+        rslt = reg->BMIGetRegs(configAdress, &data[0], 1);
+        if (rslt == BMI160_OK)
+        {
+            dev->prev_gyro_cfg.odr = dev->gyro_cfg.odr;
+            dev->prev_gyro_cfg.bw = dev->gyro_cfg.bw;
+
+            /* Write range */
+            rslt = reg->BMIGetRegs(rangeAdress, &data[1], 1);
+            if (rslt == BMI160_OK)
+            {
+                dev->prev_gyro_cfg.range = dev->gyro_cfg.range;
+            }
+        }
+    }
+
+    return rslt;
+}
+
+StatusType BMISensor::_prepareBuffer(uint8_t * data,const uint8_t adress){
+    StatusType rslt;
+
+    /* read gyro Output data rate and bandwidth */
+    rslt = reg->BMIGetRegs(adress, data, 2);
+    if (rslt != BMI160_OK)
+        return rslt;
+
+    if (adress == BMI160_GYRO_CONFIG_ADDR){
+    {
+        rslt = _processBitSetting(&data[0],BMI160_GYRO_ODR_MASK,BMI160_GYRO_ODR_3200HZ, this->_setting.gyroConfig.outputDataRange);
+        if (rslt != BMI160_OK)
+            return rslt;
+       
+        rslt = process_gyro_bw(&data[0]);
+        if (rslt != BMI160_OK)
+            return rslt;
+            {
+                rslt = process_gyro_range(&data[1]);
+            }
+        }
+    }
+   
+}
+
+    return rslt;
+
+}
+
+StatusType BMISensor::_processBitSetting(uint8_t *data, const uint8_t mask, const uint8_t threshold, uint8_t settingsValue){
+    StatusType rslt = BMI160_OK;
+    uint8_t temp = 0;
+    uint8_t odr = 0;
+
+    if (settingsValue <= threshold)
+    {
+        if (dev->gyro_cfg.odr != dev->prev_gyro_cfg.odr)
+        {
+            odr = (uint8_t)settingsValue;
+            temp = (*data & ~mask);
+
+         
+            if (settingsValue ==) *data = temp | ((odr << 4) & mask); // for bandwidth bytes have to be moved
+            else 
+            *data = temp | (odr & mask);
+            
+        }
     }
     else
     {
-        /* Configuring reg_addr for SPI Interface */
-        if (this->_setting.interface== BMI160_SPI_INTF)
-        {
-            reg_addr = (reg_addr & BMI160_SPI_WR_MASK);
-        }
-        if ((this->_setting.prev_accel_cfg.power == BMI160_ACCEL_NORMAL_MODE) ||(this->_setting.prev_gyro_cfg.power == BMI160_GYRO_NORMAL_MODE))
-        {
-            rslt = _write(dev->id, reg_addr, data, len);
-            /* Kindly refer bmi160 data sheet section 3.2.4 */
-            delay(1);
-        }
-        else
-        {
-            /*Burst write is not allowed in
-             * suspend & low power mode */
-            for (; count < len; count++)
-            {
-                rslt = _write(this->_setting.id, reg_addr, &data[count], 1);
-                reg_addr++;
-                /* Kindly refer bmi160 data sheet section 3.2.4 */
-                delay(1);
-            }
-        }
-
-        if (rslt != BMI160_OK)
-        {
-            rslt = BMI160_E_COM_FAIL;
-        }
+        rslt = BMI160_E_OUT_OF_RANGE;
     }
 
     return rslt;
-
 }
-
-StatusType BMISensor::_BMIGetRegs(uint8_t reg_addr, uint8_t *data, uint16_t len){
-    StatusType rslt = BMI160_OK;
-    if (len == 0)
-    {
-        rslt = BMI160_E_READ_WRITE_LENGTH_INVALID;
-        return rslt;
-    }
- 
-        /* Configuring reg_addr for SPI Interface */
-    if (this->_setting.interface == SPI)
-    {
-        reg_addr = (reg_addr | BMI160_SPI_RD_MASK);
-    }
-
-    rslt = _read(this->_setting.id, reg_addr, data, len);
-   
-    return rslt;
-
-}
-
 
 
 // -----------Gyro and Accel sensors definition ------------
@@ -198,16 +210,16 @@ StatusType GyroSensor::setGyroPower(){
     //     if (dev->gyro_cfg.power != dev->prev_gyro_cfg.power)
     //     {
             /* Write gyro power */
-            rslt = _BMISetRegs(BMI160_COMMAND_REG_ADDR, &this->_setting.gyroConfig.power, 1);
+            rslt = reg->BMISetRegs(BMI160_COMMAND_REG_ADDR, &this->_setting.gyroConfig.power, 1);
             if (cachedPower == BMI160_GYRO_SUSPEND_MODE)
             {
                 /* Delay of 80 ms - datasheet Table 24 */
-                delay(BMI160_GYRO_DELAY_MS);
+                reg->delay(BMI160_GYRO_DELAY_MS);
             }
             else if ((dev->prev_gyro_cfg.power == BMI160_GYRO_FASTSTARTUP_MODE) &&(dev->gyro_cfg.power == BMI160_GYRO_NORMAL_MODE)){
                 /* This delay is required for transition from
                  * fast-startup mode to normal mode - datasheet Table 3 */
-                delay(10);
+                reg->delay(10);
             }
             // else
             // {
