@@ -65,10 +65,29 @@ class FIFOHandling{
 class IntEvent{
 
     public:
-        IntEvent(Register* reg);
-        StatusType MapFeatureInterrupt(const struct bmi160_int_settg *int_config, const struct bmi160_dev *dev);
+        IntEvent(Register* reg, Route* route, INTPinConfig* intPinConfig);
+        StatusType MapFeatureInterrupt(const event::EventMap& m, Route route);
     private:
         Register* reg;
+        Route* _route;
+        INTPinConfig* _intConfig;
+
+        // Configuting pins
+
+        // helpers for bit manipulation
+        uint8_t allBits(const INTAdress::PinMasks& m);
+        uint8_t pinBits(const INTAdress::PinMasks& m, const INTPinConfig& c);
+
+        StatusType _configIntOut();
+        StatusType _configLatch();
+        StatusType _setIntSignal();
+
+        // Configuring interrputs
+        StatusType _enableInt(uint8_t mask, uint8_t enable);
+        StatusType _disablePin();
+        StatusType _configureInt();
+
+  
 };
 
 class CalibrationFOC{

@@ -113,8 +113,39 @@ bool BMISensor::_isConfigValid(){
     }
         /* Device structure is fine */
     return true;
+ 
     
 }
+
+StatusType BMISensor:: _checkValidSensorsSettings(){
+    StatusType rslt;
+    uint8_t data = 0;
+
+    /* read the error reg */
+    rslt = reg->BMIGetRegs(BMI160_ERROR_REG_ADDR, &data, 1);
+    data = data >> 1;
+    data = data & BMI160_ERR_REG_MASK;
+    if (data == 1)
+    {
+        rslt = BMI160_E_ACCEL_ODR_BW_INVALID;
+    }
+    else if (data == 2)
+    {
+        rslt = BMI160_E_GYRO_ODR_BW_INVALID;
+    }
+    else if (data == 3)
+    {
+        rslt = BMI160_E_LWP_PRE_FLTR_INT_INVALID;
+    }
+    else if (data == 7)
+    {
+        rslt = BMI160_E_LWP_PRE_FLTR_INVALID;
+    }
+
+    return rslt;
+
+}
+
 
 
 StatusType BMISensor :: _setConfig(const uint8_t configAdress, const uint8_t rangeAdress){
@@ -151,22 +182,33 @@ StatusType BMISensor::_prepareBuffer(uint8_t * data,const uint8_t adress){
     if (rslt != BMI160_OK)
         return rslt;
 
-    if (adress == BMI160_GYRO_CONFIG_ADDR){
+    if (adress == Gyro::reg::BMI160_GYRO_CONFIG_ADDR){
     {
-        rslt = _processBitSetting(&data[0],BMI160_GYRO_ODR_MASK,BMI160_GYRO_ODR_3200HZ, this->_setting.gyroConfig.outputDataRange);
+        rslt = _processBitSetting(&data[0],Gyro::mask::BMI160_GYRO_ODR_MASK,Gyro::dataRate::BMI160_GYRO_ODR_3200HZ, this->_setting.gyroConfig.outputDataRange);
         if (rslt != BMI160_OK)
             return rslt;
        
-        rslt = process_gyro_bw(&data[0]);
+        rslt = _processBitSetting(&data[0],Gyro::mask::BMI160_GYRO_RANGE_MASK,Gyro::range::BMI160_GYRO_RANGE_125_DPS, this->_setting.gyroConfig.rate);
         if (rslt != BMI160_OK)
-            return rslt;
-            {
-                rslt = process_gyro_range(&data[1]);
-            }
+            return rslt;    
+        rslt = _processBitSetting(&data[1],Gyro::mask::BMI160_GYRO_BW_MASK,Gyro::bandWidth::BMI160_GYRO_BW_NORMAL_MODE, this->_setting.gyroConfig.bandwidth);
+         
         }
     }
-   
-}
+    else if (adress == Accel::reg::BMI160_ACCEL_CONFIG_ADDR){
+        rslt = _processBitSetting(&data[0],Accel::mask::BMI160_ACCEL_ODR_MASK,Accel::dataRate::BMI160_ACCEL_ODR_1600HZ, this->_setting.accelConfig.outputDataRange);
+        if (rslt != BMI160_OK)
+            return rslt;
+       
+        rslt = _processBitSetting(&data[0],Accel::mask::BMI160_ACCEL_RANGE_MASK,Accel::range::BMI160_ACCEL_RANGE_16G, this->_setting.accelConfig.rate);
+        if (rslt != BMI160_OK)
+            return rslt;    
+        rslt = _processBitSetting(&data[1],Accel::mask::BMI160_ACCEL_BW_MASK,Accel::bandWidth::BMI160_ACCEL_BW_RES_AVG128, this->_setting.accelConfig.bandwidth);
+         
+        
+
+    }
+
 
     return rslt;
 
@@ -186,8 +228,7 @@ StatusType BMISensor::_processBitSetting(uint8_t *data, const uint8_t mask, cons
 
          
             if (settingsValue ==) *data = temp | ((odr << 4) & mask); // for bandwidth bytes have to be moved
-            else 
-            *data = temp | (odr & mask);
+            else *data = temp | (odr & mask);
             
         }
     }

@@ -78,27 +78,27 @@
 #define BMI160_GYRO_BW_POS                        UINT8_C(4)
 
 /** Mask definitions for INT_EN registers */
-#define BMI160_ANY_MOTION_X_INT_EN_MASK           UINT8_C(0x01)
-#define BMI160_HIGH_G_X_INT_EN_MASK               UINT8_C(0x01)
-#define BMI160_NO_MOTION_X_INT_EN_MASK            UINT8_C(0x01)
-#define BMI160_ANY_MOTION_Y_INT_EN_MASK           UINT8_C(0x02)
-#define BMI160_HIGH_G_Y_INT_EN_MASK               UINT8_C(0x02)
-#define BMI160_NO_MOTION_Y_INT_EN_MASK            UINT8_C(0x02)
-#define BMI160_ANY_MOTION_Z_INT_EN_MASK           UINT8_C(0x04)
-#define BMI160_HIGH_G_Z_INT_EN_MASK               UINT8_C(0x04)
-#define BMI160_NO_MOTION_Z_INT_EN_MASK            UINT8_C(0x04)
-#define BMI160_SIG_MOTION_INT_EN_MASK             UINT8_C(0x07)
-#define BMI160_ANY_MOTION_ALL_INT_EN_MASK         UINT8_C(0x07)
-#define BMI160_STEP_DETECT_INT_EN_MASK            UINT8_C(0x08)
-#define BMI160_DOUBLE_TAP_INT_EN_MASK             UINT8_C(0x10)
-#define BMI160_SINGLE_TAP_INT_EN_MASK             UINT8_C(0x20)
-#define BMI160_FIFO_FULL_INT_EN_MASK              UINT8_C(0x20)
-#define BMI160_ORIENT_INT_EN_MASK                 UINT8_C(0x40)
-#define BMI160_FIFO_WATERMARK_INT_EN_MASK         UINT8_C(0x40)
-#define BMI160_LOW_G_INT_EN_MASK                  UINT8_C(0x08)
-#define BMI160_STEP_DETECT_EN_MASK                UINT8_C(0x08)
-#define BMI160_FLAT_INT_EN_MASK                   UINT8_C(0x80)
-#define BMI160_DATA_RDY_INT_EN_MASK               UINT8_C(0x10)
+// #define BMI160_ANY_MOTION_X_INT_EN_MASK           UINT8_C(0x01) int-enable
+// #define BMI160_HIGH_G_X_INT_EN_MASK               UINT8_C(0x01)
+// #define BMI160_NO_MOTION_X_INT_EN_MASK            UINT8_C(0x01)
+// #define BMI160_ANY_MOTION_Y_INT_EN_MASK           UINT8_C(0x02)
+// #define BMI160_HIGH_G_Y_INT_EN_MASK               UINT8_C(0x02)
+// #define BMI160_NO_MOTION_Y_INT_EN_MASK            UINT8_C(0x02)
+// #define BMI160_ANY_MOTION_Z_INT_EN_MASK           UINT8_C(0x04)
+// #define BMI160_HIGH_G_Z_INT_EN_MASK               UINT8_C(0x04)
+// #define BMI160_NO_MOTION_Z_INT_EN_MASK            UINT8_C(0x04)
+// #define BMI160_SIG_MOTION_INT_EN_MASK             UINT8_C(0x07)
+// #define BMI160_ANY_MOTION_ALL_INT_EN_MASK         UINT8_C(0x07)
+// #define BMI160_STEP_DETECT_INT_EN_MASK            UINT8_C(0x08)
+// #define BMI160_DOUBLE_TAP_INT_EN_MASK             UINT8_C(0x10)
+// #define BMI160_SINGLE_TAP_INT_EN_MASK             UINT8_C(0x20)
+// #define BMI160_FIFO_FULL_INT_EN_MASK              UINT8_C(0x20)
+// #define BMI160_ORIENT_INT_EN_MASK                 UINT8_C(0x40)
+// #define BMI160_FIFO_WATERMARK_INT_EN_MASK         UINT8_C(0x40)
+// #define BMI160_LOW_G_INT_EN_MASK                  UINT8_C(0x08)
+// #define BMI160_STEP_DETECT_EN_MASK                UINT8_C(0x08)
+// #define BMI160_FLAT_INT_EN_MASK                   UINT8_C(0x80)
+// #define BMI160_DATA_RDY_INT_EN_MASK               UINT8_C(0x10)
 
 /** PMU status Macros */
 #define BMI160_AUX_PMU_SUSPEND                    UINT8_C(0x00)
@@ -114,19 +114,19 @@
 // #define BMI160_ACCEL_PMU_LOW_POWER                UINT8_C(0x02)
 
 /** Mask definitions for INT_OUT_CTRL register */
-#define BMI160_INT1_EDGE_CTRL_MASK                UINT8_C(0x01)
-#define BMI160_INT1_OUTPUT_MODE_MASK              UINT8_C(0x04)
-#define BMI160_INT1_OUTPUT_TYPE_MASK              UINT8_C(0x02)
-#define BMI160_INT1_OUTPUT_EN_MASK                UINT8_C(0x08)
-#define BMI160_INT2_EDGE_CTRL_MASK                UINT8_C(0x10)
-#define BMI160_INT2_OUTPUT_MODE_MASK              UINT8_C(0x40)
-#define BMI160_INT2_OUTPUT_TYPE_MASK              UINT8_C(0x20)
-#define BMI160_INT2_OUTPUT_EN_MASK                UINT8_C(0x80)
+// #define BMI160_INT1_EDGE_CTRL_MASK                UINT8_C(0x01)
+// #define BMI160_INT1_OUTPUT_MODE_MASK              UINT8_C(0x04) ->intAdress: intoutctrl
+// #define BMI160_INT1_OUTPUT_TYPE_MASK              UINT8_C(0x02)
+// #define BMI160_INT1_OUTPUT_EN_MASK                UINT8_C(0x08)
+// #define BMI160_INT2_EDGE_CTRL_MASK                UINT8_C(0x10)
+// #define BMI160_INT2_OUTPUT_MODE_MASK              UINT8_C(0x40)
+// #define BMI160_INT2_OUTPUT_TYPE_MASK              UINT8_C(0x20)
+// #define BMI160_INT2_OUTPUT_EN_MASK                UINT8_C(0x80)
 
 /** Mask definitions for INT_LATCH register */
-#define BMI160_INT1_INPUT_EN_MASK                 UINT8_C(0x10)
-#define BMI160_INT2_INPUT_EN_MASK                 UINT8_C(0x20)
-#define BMI160_INT_LATCH_MASK                     UINT8_C(0x0F)
+// #define BMI160_INT1_INPUT_EN_MASK                 UINT8_C(0x10) ->int latch
+// #define BMI160_INT2_INPUT_EN_MASK                 UINT8_C(0x20)
+// #define BMI160_INT_LATCH_MASK                     UINT8_C(0x0F)
 
 /** Mask definitions for INT_MAP register */
 // #define BMI160_INT1_LOW_G_MASK                    UINT8_C(0x01) -> mask
@@ -243,7 +243,7 @@
 #define BMI160_PMU_STATUS_ADDR                    UINT8_C(0x03)
 #define BMI160_AUX_DATA_ADDR                      UINT8_C(0x04)
 // #define BMI160_GYRO_DATA_ADDR                     UINT8_C(0x0C)
-#define BMI160_ACCEL_DATA_ADDR                    UINT8_C(0x12)
+// #define BMI160_ACCEL_DATA_ADDR                    UINT8_C(0x12)
 #define BMI160_STATUS_ADDR                        UINT8_C(0x1B)
 #define BMI160_INT_STATUS_ADDR                    UINT8_C(0x1C)
 #define BMI160_FIFO_LENGTH_ADDR                   UINT8_C(0x22)
@@ -859,6 +859,7 @@ namespace Accel{
 }
 
 namespace INTAdress{
+    
     namespace interruptAdress{
         constexpr uint8_t BMI160_INT_ENABLE_0_ADDR       =           UINT8_C(0x50);
         constexpr uint8_t BMI160_INT_ENABLE_1_ADDR        =          UINT8_C(0x51);
@@ -914,6 +915,67 @@ namespace INTAdress{
         constexpr uint8_t  BMI160_INT2_FLAT_MASK             =        UINT8_C(0x80);
 
     }
+    namespace outCtrl{
+        constexpr uint8_t BMI160_INT1_EDGE_CTRL_MASK                = 0x01;
+        constexpr uint8_t BMI160_INT1_OUTPUT_MODE_MASK              = 0x04;
+        constexpr uint8_t BMI160_INT1_OUTPUT_TYPE_MASK              = 0x02;
+        constexpr uint8_t BMI160_INT1_OUTPUT_EN_MASK                = 0x08;
+        constexpr uint8_t BMI160_INT2_EDGE_CTRL_MASK                = 0x10;
+        constexpr uint8_t BMI160_INT2_OUTPUT_MODE_MASK              = 0x40;
+        constexpr uint8_t BMI160_INT2_OUTPUT_TYPE_MASK              = 0x20;
+        constexpr uint8_t BMI160_INT2_OUTPUT_EN_MASK                = 0x80;
+    }
+
+    namespace enable{
+
+    // INT_EN_0, address 0x50: any-motion axes, taps, orientation, flat
+        namespace intEn0{
+            constexpr uint8_t BMI160_ANY_MOTION_X_INT_EN_MASK           = 0x01;
+            constexpr uint8_t BMI160_ANY_MOTION_Y_INT_EN_MASK           = 0x02;
+            constexpr uint8_t BMI160_ANY_MOTION_Z_INT_EN_MASK           = 0x04;
+            constexpr uint8_t BMI160_ANY_MOTION_ALL_INT_EN_MASK         = 0x07;
+            constexpr uint8_t BMI160_SIG_MOTION_INT_EN_MASK             = 0x07;   // uses the any-motion enables
+            constexpr uint8_t BMI160_DOUBLE_TAP_INT_EN_MASK             = 0x10;
+            constexpr uint8_t BMI160_SINGLE_TAP_INT_EN_MASK             = 0x20;
+            constexpr uint8_t BMI160_ORIENT_INT_EN_MASK                 = 0x40;
+            constexpr uint8_t BMI160_FLAT_INT_EN_MASK                   = 0x80;
+        }
+
+    // INT_EN_1, address 0x51: high-g axes, low-g, data ready, FIFO
+        namespace intEn1{
+            constexpr uint8_t BMI160_HIGH_G_X_INT_EN_MASK               = 0x01;
+            constexpr uint8_t BMI160_HIGH_G_Y_INT_EN_MASK               = 0x02;
+            constexpr uint8_t BMI160_HIGH_G_Z_INT_EN_MASK               = 0x04;
+            constexpr uint8_t BMI160_LOW_G_INT_EN_MASK                  = 0x08;
+            constexpr uint8_t BMI160_DATA_RDY_INT_EN_MASK               = 0x10;
+            constexpr uint8_t BMI160_FIFO_FULL_INT_EN_MASK              = 0x20;
+             uint8_t BMI160_FIFO_WATERMARK_INT_EN_MASK         = 0x40;
+        }
+
+    // INT_EN_2, address 0x52: no-motion axes, step detector
+        namespace intEn2{
+            constexpr uint8_t BMI160_NO_MOTION_X_INT_EN_MASK            = 0x01;
+            constexpr uint8_t BMI160_NO_MOTION_Y_INT_EN_MASK            = 0x02;
+            constexpr uint8_t BMI160_NO_MOTION_Z_INT_EN_MASK            = 0x04;
+            constexpr uint8_t BMI160_STEP_DETECT_INT_EN_MASK            = 0x08;
+            constexpr uint8_t BMI160_STEP_DETECT_EN_MASK                = 0x08;   // same bit as the line above
+        }
+
+    }
+    namespace latch{
+        constexpr uint8_t BMI160_INT1_INPUT_EN_MASK                 = 0x10;
+        constexpr uint8_t BMI160_INT2_INPUT_EN_MASK                 = 0x20;
+        constexpr uint8_t BMI160_INT_LATCH_MASK                     = 0x0F;
+    }
+
+
+
+    struct PinMasks { uint8_t out_en, mode, type, edge; };
+
+    constexpr PinMasks kInt1{BMI160_INT1_OUTPUT_EN_MASK, BMI160_INT1_OUTPUT_MODE_MASK,
+                         BMI160_INT1_OUTPUT_TYPE_MASK, BMI160_INT1_EDGE_CTRL_MASK};
+    constexpr PinMasks kInt2{BMI160_INT2_OUTPUT_EN_MASK, BMI160_INT2_OUTPUT_MODE_MASK,
+                         BMI160_INT2_OUTPUT_TYPE_MASK, BMI160_INT2_EDGE_CTRL_MASK};
 
 
 }
@@ -949,10 +1011,10 @@ namespace INTAdress{
 //     /*! fifo tagging feature support */
 //     BMI160_FIFO_TAG_INT_PIN
 // };
-enum class INTPin{
-    Int1,
-    Int2
-};
+// enum class INTPin{
+//     Int1,
+//     Int2
+// };
 enum class Polarity{
     ActiveLow,
     ActiveHigh
@@ -968,20 +1030,6 @@ enum class Trigger{
 enum class Latch : uint8_t { None = 0x00, Latched = 0x0F };
 
 
-
-// enum BMI160Channel {
-//     /*! Un-map both channels */
-//     BMI160_INT_CHANNEL_NONE,
-
-//     /*! interrupt Channel 1 */
-//     BMI160_INT_CHANNEL_1,
-
-//     /*! interrupt Channel 2 */
-//     BMI160_INT_CHANNEL_2,
-
-//     /*! Map both channels */
-//     BMI160_INT_CHANNEL_BOTH
-// };
 // error handling for bmi160
 enum StatusType{
     BMI160_OK     =                            INT8_C(0),
@@ -999,6 +1047,8 @@ enum StatusType{
     BMI160_E_READ_WRITE_LENGTH_INVALID   =     INT8_C(-12),
     BMI160_E_INVALID_CONFIG       =            INT8_C(-13)
 };
+
+
 
 enum Interface{
     SPI,

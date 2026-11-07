@@ -48,6 +48,8 @@ class BMISensor{
         StatusType _setPower(); // Set power to normal for full rate sampling for given frequency
         StatusType _setInterface(); 
         bool _isConfigValid(); 
+        StatusType _checkValidSensorsSettings();
+
     
    
         // ****Global Setting Operations**** 

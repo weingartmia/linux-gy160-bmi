@@ -12,8 +12,10 @@ reg(reg)
 {
 
 };
-IntEvent::IntEvent(Register* reg):
-reg(reg)
+IntEvent::IntEvent(Register* reg, Route* route, INTPinConfig* intConfig):
+reg(reg),
+_route(route),
+_intConfig(intConfig)
 {
 
 };
@@ -21,7 +23,7 @@ reg(reg)
 
 // ------------REgister buffer operations-----------
 
-StatusType Register::setCallback(_write write, _read read){
+StatusType Register::setCallback(_write write, _read read){ // setting callback for writing and reading from chip
 
     // busReadAction = [this](uint8_t dev_addr, uint8_t reg_addr, uint8_t *data, uint16_t len){ return read(dev_addr, reg_addr,data, len);};
     // busWriteAction = [this](uint8_t dev_addr, uint8_t reg_addr, uint8_t *read_data, uint16_t len){ return this->i2c->linuxI2CWrite(dev_addr,reg_addr, read_data, len);};
@@ -34,7 +36,7 @@ StatusType Register::setCallback(_write write, _read read){
 
 }
 
-StatusType Register::BMIGetRegs(uint8_t reg_addr, uint8_t *data, uint16_t len){
+StatusType Register::BMIGetRegs(uint8_t reg_addr, uint8_t *data, uint16_t len){ // reading from buffer
     StatusType rslt = BMI160_OK;
     uint8_t count = 0;
 
@@ -78,7 +80,7 @@ StatusType Register::BMIGetRegs(uint8_t reg_addr, uint8_t *data, uint16_t len){
 
 }
 
-StatusType Register::BMISetRegs(uint8_t reg_addr, uint8_t *data, uint16_t len){
+StatusType Register::BMISetRegs(uint8_t reg_addr, uint8_t *data, uint16_t len){ // writing to buffer
     StatusType rslt = BMI160_OK;
     if (len == 0)
     {
@@ -119,14 +121,17 @@ void Register::delay(uint32_t ms){
     usleep(mx*1000);
 }
 
+// ---------Setting pins configuration ----------
 
-StatusType IntEvent :: MapFeatureInterrupt(const EventMap& m, Route route ){
+StatusType IntEvent :: MapFeatureInterrupt(const event::EventMap& m, Route route ){
     
     const bool isINT1 = (route == Route::Int1 || route == Route::Both);
     const bool isINT2 = (route == Route::Int2 || route == Route::Both);
 
     uint8_t d[3];
-    reg->BMIGetRegs(INTAdress::interruptAdress::BMI160_INT_MAP_0_ADDR, d, 3);
+    StatusType rslt=reg->BMIGetRegs(INTAdress::interruptAdress::BMI160_INT_MAP_0_ADDR, d, 3);
+    if (rslt != BMI160_OK);
+        return rslt;
 
     auto apply = [&](uint8_t r, uint8_t mask, bool on) {
         uint8_t& b = d[r -INTAdress::interruptAdress::BMI160_INT_MAP_0_ADDR];
@@ -135,5 +140,89 @@ StatusType IntEvent :: MapFeatureInterrupt(const EventMap& m, Route route ){
     apply(m.reg1, m.mask1, isINT1);                 // clears the bit when the event is not routed there
     apply(m.reg2, m.mask2, isINT2);
 
-    reg->BMISetRegs(INTAdress::interruptAdress::BMI160_INT_MAP_0_ADDR, d, 3);
+    rslt=reg->BMISetRegs(INTAdress::interruptAdress::BMI160_INT_MAP_0_ADDR, d, 3);
+    return rslt;
+}
+// select all bits
+uint8_t IntEvent::  allBits(const INTAdress::PinMasks& m) 
+{ 
+    return m.out_en | m.mode | m.type | m.edge; 
+}
+
+uint8_t IntEvent:: pinBits(const INTAdress::PinMasks& m, const INTPinConfig& c) { // aply settings to pin 
+    uint8_t bits = m.out_en;                                  // an interrupt pin is always an output
+    if (c.drive    == Drive::OpenDrain)     bits |= m.mode;
+    if (c.polarity == Polarity::ActiveHigh) bits |= m.type;
+    if (c.trigger  == Trigger::Edge)        bits |= m.edge;
+    return bits;
+}
+
+
+StatusType IntEvent:: _configIntOut(){// set pin behaviour
+    StatusType rslt;
+    uint8_t temp = 0;
+    uint8_t data = 0;
+
+    /* Configuration of output interrupt signals on pins INT1 and INT2 are
+     * done in BMI160_INT_OUT_CTRL_ADDR register*/
+    rslt = reg->BMIGetRegs(INTAdress::interruptAdress::BMI160_INT_OUT_CTRL_ADDR, &data, 1);
+    if (rslt != BMI160_OK)
+    return rslt;
+    
+    if (*_route == Route::Int1 || *_route == Route::Both){
+        data = static_cast<uint8_t>((data & ~allBits(INTAdress::kInt1)) | pinBits(INTAdress::kInt1, *_intConfig));
+
+    }
+        if (*_route== Route::Int1||* _route==Route::Int2){
+        data = static_cast<uint8_t>((data & ~allBits(INTAdress::kInt2)) | pinBits(INTAdress::kInt2, *_intConfig));
+    }
+
+    rslt = reg->BMIGetRegs(INTAdress::interruptAdress::BMI160_INT_OUT_CTRL_ADDR, &data, 1);
+    return rslt;
+
+}
+
+StatusType IntEvent::_configLatch(){// setting how long an interrupt stays asserted
+    uint8_t data = 0;
+    StatusType rslt = reg->BMIGetRegs(INTAdress::interruptAdress::BMI160_INT_LATCH_ADDR, &data, 1);
+    if (rslt != BMI160_OK) return rslt;
+
+    data = static_cast<uint8_t>((data & ~INTAdress::latch::BMI160_INT_LATCH_MASK)
+    | (static_cast<uint8_t>(_intConfig->latch) & INTAdress::latch::BMI160_INT_LATCH_MASK));
+
+    return reg->BMISetRegs(INTAdress::interruptAdress::BMI160_INT_LATCH_ADDR, &data, 1);
+}
+
+StatusType IntEvent::_setIntSignal(){
+
+    StatusType rslt = _configIntOut();
+    if (rslt != BMI160_OK)
+    return rslt;
+
+    rslt = _configLatch();
+
+}
+//  ------- Setting functions for each event ---------
+
+StatusType IntEvent::_enableInt(uint8_t mask, uint8_t enable){
+    namespace d = event::des;
+    const Descriptor d = event::des::describe(e);
+    // int8_t rslt;
+    // uint8_t data = 0;
+    // uint8_t temp = 0;
+
+    // /* Enable data ready interrupt in Int Enable 2 register */
+    // rslt = reg->BMIGetRegs(enable, &data, 1);
+    // if (rslt == BMI160_OK)
+    // {
+    //     temp = data & ~mask;
+    //     data = temp | ((step_detect_int_cfg->step_detector_en << 3) & mask);
+
+    //     /* Writing data to INT ENABLE 2 Address */
+    //     rslt = reg->BMIGetRegs(enable, &data, 1);
+    // }
+
+    // return rslt;
+
+
 }

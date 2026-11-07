@@ -33,115 +33,160 @@ struct SensorData{
 };
 
 // -------- INT pin interrupt state settings -----------
-struct DataReady {};
-
-enum class SigSkip  : uint8_t { S1_5, S3, S6, S12 };
-enum class SigProof : uint8_t { S0_25, S0_5, S1, S2 };
-
-struct SigMotion {                        // shares the any-motion output
-    double   threshold_mg = 200;
-    SigSkip  skip  = SigSkip::S1_5;
-    SigProof proof = SigProof::S0_25;
-};
-struct AnyMotion  { 
-    uint8_t thresholdMG =100; 
-    uint8_t samples= 2; 
-    bool x= true, y= true, z= true;
-};
-struct NoMotion   { 
-    uint8_t threshold; 
-    uint8_t duration;
-    bool x= true, y= true, z= true;
- };
-
-enum class TapShock  : uint8_t { Ms50, Ms75 }; // milis
-enum class TapQuiet  : uint8_t { Ms30, Ms20 };
-enum class TapWindow : uint8_t { Ms50, Ms100, Ms150, Ms200, Ms250, Ms375, Ms500, Ms700 };
-struct Tap {
-    bool      double_tap   = false;
-    double    threshold_mg = 700;
-    TapShock  shock  = TapShock::Ms50;
-    TapQuiet  quiet  = TapQuiet::Ms30;
-    TapWindow window = TapWindow::Ms250;   // maximum gap before the second tap
-};
-
-struct Orientation {
-    uint8_t mode = 0;             // 0 symmetrical, 1 high asymmetrical, 2 low asymmetrical
-    uint8_t blocking = 2;          // 0..3
-    uint8_t hysteresis_raw = 1;           // 0..15
-    uint8_t theta_raw = 8;                // 0..63, blocking angle
-    bool up_down = true;
-    bool axes_exchange = false;
-};
-
-struct Flat {
-    uint8_t theta_raw = 8;                // 0..63
-    uint8_t hold = 1;                     // 0..3 -> 0, 640, 1280, 2560 ms
-    uint8_t hysteresis_raw = 0;           // 0..7
-};
-
-struct LowG {                             // free fall
-    double  threshold_mg = 375;
-    double  duration_ms  = 20;
-    uint8_t hysteresis_raw = 1;           // 0..3
-    bool    all_axes = true;              // require all three axes below the threshold
-};
-
-struct HighG {                            // shock
-    double  threshold_mg = 2000;
-    double  duration_ms  = 20;
-    uint8_t hysteresis_raw = 2;           // 0..3
-    bool x = true, y = true, z = true;
-};
-
-struct StepDetect{
-    uint16_t stepDetectorEn = 1;
-    uint16_t minThreshold = 2;
-    uint16_t steptime_min = 3;
-    uint16_t step_detector_mode = 2;
-    uint16_t step_min_buf = 3;
-};
-
-struct INTPinConfig{
-
-    Polarity polarity = Polarity::ActiveHigh;
-    Drive drive =  Drive::PushPull;
-    Trigger trigger = Trigger::Edge;
-    Latch latch = Latch::None;
 
 
-};
+
+namespace event {
+    struct DataReady {};
+
+    enum class SigSkip  : uint8_t { S1_5, S3, S6, S12 };
+    enum class SigProof : uint8_t { S0_25, S0_5, S1, S2 };
+
+    struct SigMotion {                        // shares the any-motion output
+        double   threshold_mg = 200;
+        SigSkip  skip  = SigSkip::S1_5;
+        SigProof proof = SigProof::S0_25;
+    };
+    struct AnyMotion  { 
+        uint8_t thresholdMG =100; 
+        uint8_t samples= 2; 
+        bool x= true, y= true, z= true;
+    };
+    struct NoMotion   { 
+        uint8_t threshold; 
+        uint8_t duration;
+        bool x= true, y= true, z= true;
+    };
+
+    enum class TapShock  : uint8_t { Ms50, Ms75 }; // milis
+    enum class TapQuiet  : uint8_t { Ms30, Ms20 };
+    enum class TapWindow : uint8_t { Ms50, Ms100, Ms150, Ms200, Ms250, Ms375, Ms500, Ms700 };
+
+    struct Tap {
+        bool      double_tap   = false;
+        double    threshold_mg = 700;
+        TapShock  shock  = TapShock::Ms50;
+        TapQuiet  quiet  = TapQuiet::Ms30;
+        TapWindow window = TapWindow::Ms250;   // maximum gap before the second tap
+    };
+
+    struct Orientation {
+        uint8_t mode = 0;             // 0 symmetrical, 1 high asymmetrical, 2 low asymmetrical
+        uint8_t blocking = 2;          // 0..3
+        uint8_t hysteresis_raw = 1;           // 0..15
+        uint8_t theta_raw = 8;                // 0..63, blocking angle
+        bool up_down = true;
+        bool axes_exchange = false;
+    };
+
+    struct Flat {
+        uint8_t theta_raw = 8;                // 0..63
+        uint8_t hold = 1;                     // 0..3 -> 0, 640, 1280, 2560 ms
+        uint8_t hysteresis_raw = 0;           // 0..7
+    };
+
+    struct LowG {                             // free fall
+        double  threshold_mg = 375;
+        double  duration_ms  = 20;
+        uint8_t hysteresis_raw = 1;           // 0..3
+        bool    all_axes = true;              // require all three axes below the threshold
+    };
+
+    struct HighG {                            // shock
+        double  threshold_mg = 2000;
+        double  duration_ms  = 20;
+        uint8_t hysteresis_raw = 2;           // 0..3
+        bool x = true, y = true, z = true;
+    };
+
+    struct StepDetect{
+        uint16_t stepDetectorEn = 1;
+        uint16_t minThreshold = 2;
+        uint16_t steptime_min = 3;
+        uint16_t step_detector_mode = 2;
+        uint16_t step_min_buf = 3;
+    };
+
+    struct INTPinConfig{
+
+        Polarity polarity = Polarity::ActiveHigh;
+        Drive drive =  Drive::PushPull;
+        Trigger trigger = Trigger::Edge;
+        Latch latch = Latch::None;
 
 
-// only one valid interrupt at time
+    };
 
-using InterruptEvent = std::variant<DataReady, AnyMotion, SigMotion, NoMotion, Tap, Orientation, Flat, LowG, HighG, StepDetect>;
+    // only one valid interrupt at a time
+    using InterruptEvent = std::variant<DataReady, AnyMotion, SigMotion, NoMotion, Tap, Orientation, Flat, LowG, HighG, StepDetect>;
+
+    struct EventMap {
+        uint8_t reg1, mask1;        // register and bit for INT1
+        uint8_t reg2, mask2;        // register and bit for INT2
+    };
+
+    // one overload per event; the compiler picks it
+    constexpr EventMap eventMap(const DataReady&) {
+        return {INTAdress::interruptAdress::BMI160_INT_MAP_1_ADDR, INTAdress::mask::BMI160_INT1_DATA_READY_MASK, INTAdress::interruptAdress::BMI160_INT_MAP_1_ADDR, INTAdress::mask::BMI160_INT2_DATA_READY_MASK};
+    }
+    constexpr EventMap eventMap(const AnyMotion&) {
+        return {INTAdress::interruptAdress::BMI160_INT_MAP_0_ADDR, INTAdress::mask::BMI160_INT1_SLOPE_MASK, INTAdress::interruptAdress::BMI160_INT_MAP_2_ADDR, INTAdress::mask::BMI160_INT2_SLOPE_MASK};
+    }
+    constexpr EventMap eventMap(const SigMotion&) {              //  shares the any-motion output with any no and significal
+        return {INTAdress::interruptAdress::BMI160_INT_MAP_0_ADDR, INTAdress::mask::BMI160_INT1_SLOPE_MASK, INTAdress::interruptAdress::BMI160_INT_MAP_2_ADDR, INTAdress::mask::BMI160_INT2_SLOPE_MASK};
+    }
+    constexpr EventMap eventMap(const NoMotion&) {
+        return {INTAdress::interruptAdress::BMI160_INT_MAP_0_ADDR, INTAdress::mask::BMI160_INT1_NO_MOTION_MASK, INTAdress::interruptAdress::BMI160_INT_MAP_2_ADDR, INTAdress::mask::BMI160_INT2_NO_MOTION_MASK};
+    }
+    constexpr EventMap eventMap(const Tap& t) {                  // depends on a runtime setting, so a function is the right shape
+        return t.double_tap
+            ? EventMap{INTAdress::interruptAdress::BMI160_INT_MAP_0_ADDR, INTAdress::mask::BMI160_INT1_DOUBLE_TAP_MASK,INTAdress::interruptAdress::BMI160_INT_MAP_2_ADDR, INTAdress::mask::BMI160_INT2_DOUBLE_TAP_MASK}
+            : EventMap{INTAdress::interruptAdress::BMI160_INT_MAP_0_ADDR, INTAdress::mask::BMI160_INT1_SINGLE_TAP_MASK, INTAdress::interruptAdress::BMI160_INT_MAP_2_ADDR, INTAdress::mask::BMI160_INT2_SINGLE_TAP_MASK};
+    }
+
+    namespace des{
+
+        struct RegBit{
+            uint8_t reg;
+            uint8_t mask;
+        };
+        struct Descriptor{
+            RegBit enable;
+            RegBit map1, map2;
+        };
+
+    
+
+        // description for dataready interrupt event
+        inline Descriptor describe(const DataReady&) {
+            return {{INTAdress::interruptAdress::BMI160_INT_ENABLE_1_ADDR, INTAdress::enable::intEn1::BMI160_DATA_RDY_INT_EN_MASK},
+            {INTAdress::interruptAdress::BMI160_INT_MAP_1_ADDR, INTAdress::mask::BMI160_INT1_DATA_READY_MASK},
+            {INTAdress::interruptAdress::BMI160_INT_MAP_1_ADDR, INTAdress::mask::BMI160_INT2_DATA_READY_MASK}};
+        }
+
+        // description for no motion, any motion, sig motion since they are sharing same configuration
+        inline Descriptor describe(const NoMotion& e) {
+            const uint8_t axes = (e.x ? INTAdress::enable::intEn2::BMI160_NO_MOTION_X_INT_EN_MASK : 0)
+                       | (e.y ? INTAdress::enable::intEn2::BMI160_NO_MOTION_Y_INT_EN_MASK : 0)
+                       | (e.z ? INTAdress::enable::intEn2::BMI160_NO_MOTION_Z_INT_EN_MASK : 0);
+             return {{INTAdress::interruptAdress::BMI160_INT_ENABLE_2_ADDR, axes},
+                {INTAdress::interruptAdress::BMI160_INT_MAP_0_ADDR,INTAdress::mask::BMI160_INT1_NO_MOTION_MASK},
+                {INTAdress::interruptAdress::BMI160_INT_MAP_2_ADDR,INTAdress::mask::BMI160_INT2_NO_MOTION_MASK}};
+        }
+        // description for step detect
+        inline Descriptor describe(const StepDetect&) {
+            return {{INTAdress::interruptAdress::BMI160_INT_ENABLE_2_ADDR, INTAdress::enable::intEn2::BMI160_STEP_DETECT_INT_EN_MASK},
+            {INTAdress::interruptAdress::BMI160_INT_MAP_0_ADDR, INTAdress::mask::BMI160_INT1_LOW_STEP_DETECT_MASK},
+            {INTAdress::interruptAdress::BMI160_INT_MAP_2_ADDR, INTAdress::mask::BMI160_INT2_LOW_STEP_DETECT_MASK}};
+        }
+
+
+
+    }
+}
+
 
 enum class Route { None, Int1, Int2, Both };
-
-struct EventMap {
-    uint8_t reg1, mask1;        // register and bit for INT1
-    uint8_t reg2, mask2;        // register and bit for INT2
-};
-
-// one overload per event; the compiler picks it, so there is no table and no enum order to keep in sync
-constexpr EventMap eventMap(const DataReady&) {
-    return {INTAdress::interruptAdress::BMI160_INT_MAP_1_ADDR, INTAdress::mask::BMI160_INT1_DATA_READY_MASK, INTAdress::interruptAdress::BMI160_INT_MAP_1_ADDR, INTAdress::mask::BMI160_INT2_DATA_READY_MASK};
-}
-constexpr EventMap eventMap(const AnyMotion&) {
-    return {INTAdress::interruptAdress::BMI160_INT_MAP_0_ADDR, INTAdress::mask::BMI160_INT1_SLOPE_MASK, INTAdress::interruptAdress::BMI160_INT_MAP_2_ADDR, INTAdress::mask::BMI160_INT2_SLOPE_MASK};
-}
-constexpr EventMap eventMap(const SigMotion&) {              //  shares the any-motion output with any no and significal
-    return {INTAdress::interruptAdress::BMI160_INT_MAP_0_ADDR, INTAdress::mask::BMI160_INT1_SLOPE_MASK, INTAdress::interruptAdress::BMI160_INT_MAP_2_ADDR, INTAdress::mask::BMI160_INT2_SLOPE_MASK};
-}
-constexpr EventMap eventMap(const NoMotion&) {
-    return {INTAdress::interruptAdress::BMI160_INT_MAP_0_ADDR, INTAdress::mask::BMI160_INT1_NO_MOTION_MASK, INTAdress::interruptAdress::BMI160_INT_MAP_2_ADDR, INTAdress::mask::BMI160_INT2_NO_MOTION_MASK};
-}
-constexpr EventMap eventMap(const Tap& t) {                  // depends on a runtime setting, so a function is the right shape
-    return t.double_tap
-        ? EventMap{INTAdress::interruptAdress::BMI160_INT_MAP_0_ADDR, INTAdress::mask::BMI160_INT1_DOUBLE_TAP_MASK,INTAdress::interruptAdress::BMI160_INT_MAP_2_ADDR, INTAdress::mask::BMI160_INT2_DOUBLE_TAP_MASK}
-        : EventMap{INTAdress::interruptAdress::BMI160_INT_MAP_0_ADDR, INTAdress::mask::BMI160_INT1_SINGLE_TAP_MASK, INTAdress::interruptAdress::BMI160_INT_MAP_2_ADDR, INTAdress::mask::BMI160_INT2_SINGLE_TAP_MASK};
-}
 
 
 
@@ -310,7 +355,8 @@ struct Setting
     /*! FIFO related configurations */
     struct bmi160_fifo_frame *fifo;
 
-    Route channel = Route::Int1;
+    Route channel = Route::None;
+    INTPinConfig IntConfig;
 
   
 
