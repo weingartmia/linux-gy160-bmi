@@ -123,7 +123,7 @@ void Register::delay(uint32_t ms){
 
 // ---------Setting pins configuration ----------
 
-StatusType IntEvent :: MapFeatureInterrupt(const event::EventMap& m, Route route ){
+StatusType IntEvent :: _MapFeatureInterrupt(const event::EventMap& m, Route route ){
     
     const bool isINT1 = (route == Route::Int1 || route == Route::Both);
     const bool isINT2 = (route == Route::Int2 || route == Route::Both);
@@ -205,8 +205,7 @@ StatusType IntEvent::_setIntSignal(){
 //  ------- Setting functions for each event ---------
 
 StatusType IntEvent::_enableInt(uint8_t mask, uint8_t enable){
-    namespace d = event::des;
-    const Descriptor d = event::des::describe(e);
+   
     // int8_t rslt;
     // uint8_t data = 0;
     // uint8_t temp = 0;
@@ -224,5 +223,12 @@ StatusType IntEvent::_enableInt(uint8_t mask, uint8_t enable){
 
     // return rslt;
 
+
+}
+
+StatusType IntEvent::_configureInt(event::InterruptEvent event){
+     namespace d = event::des;
+    const d::Descriptor des = d::describe(event);
+    _enableInt();
 
 }

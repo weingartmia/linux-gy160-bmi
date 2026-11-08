@@ -66,13 +66,13 @@ class IntEvent{
 
     public:
         IntEvent(Register* reg, Route* route, INTPinConfig* intPinConfig);
-        StatusType MapFeatureInterrupt(const event::EventMap& m, Route route);
+        
     private:
         Register* reg;
         Route* _route;
         INTPinConfig* _intConfig;
 
-        // Configuting pins
+        //  ---Configuting pins--
 
         // helpers for bit manipulation
         uint8_t allBits(const INTAdress::PinMasks& m);
@@ -82,12 +82,39 @@ class IntEvent{
         StatusType _configLatch();
         StatusType _setIntSignal();
 
-        // Configuring interrputs
+        // ---Configuring interrputs for pins ---
+        // preparing
         StatusType _enableInt(uint8_t mask, uint8_t enable);
         StatusType _disablePin();
-        StatusType _configureInt();
+        // setting
+        StatusType _setDuration();
+        StatusType _setSource();
+        StatusType _MapFeatureInterrupt(const event::EventMap& m, Route route);
+        // assembling
+        StatusType _configureInt(event::InterruptEvent event);
 
   
+};
+
+class CurrentInterrupt{
+    public:
+        uint8_t mask;
+        uint8_t adress;
+
+        virtual StatusType enableEvent();
+        virtual StatusType disableEvent();
+
+        virtual StatusType setDuration();
+        virtual StatusType setSource();
+};
+
+class NoMotion: public CurrentInterrupt{
+    public:
+        StatusType enableEvent() override;
+        StatusType disableEvent() override;
+        StatusType setDuration() override;
+        StatusType setSource() override;
+
 };
 
 class CalibrationFOC{

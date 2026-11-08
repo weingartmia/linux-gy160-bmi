@@ -977,6 +977,8 @@ namespace INTAdress{
     constexpr PinMasks kInt2{BMI160_INT2_OUTPUT_EN_MASK, BMI160_INT2_OUTPUT_MODE_MASK,
                          BMI160_INT2_OUTPUT_TYPE_MASK, BMI160_INT2_EDGE_CTRL_MASK};
 
+   
+
 
 }
 // enum BMI160IntTypes {
@@ -1011,10 +1013,10 @@ namespace INTAdress{
 //     /*! fifo tagging feature support */
 //     BMI160_FIFO_TAG_INT_PIN
 // };
-// enum class INTPin{
-//     Int1,
-//     Int2
-// };
+enum class INTPin{
+    Int1,
+    Int2
+};
 enum class Polarity{
     ActiveLow,
     ActiveHigh
