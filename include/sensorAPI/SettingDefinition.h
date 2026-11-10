@@ -120,29 +120,29 @@ namespace event {
     // only one valid interrupt at a time
     using InterruptEvent = std::variant<DataReady, AnyMotion, SigMotion, NoMotion, Tap, Orientation, Flat, LowG, HighG, StepDetect>;
 
-    struct EventMap {
-        uint8_t reg1, mask1;        // register and bit for INT1
-        uint8_t reg2, mask2;        // register and bit for INT2
-    };
+    // struct EventMap {
+    //     uint8_t reg1, mask1;        // register and bit for INT1
+    //     uint8_t reg2, mask2;        // register and bit for INT2
+    // };
 
-    // one overload per event; the compiler picks it
-    constexpr EventMap eventMap(const DataReady&) {
-        return {INTAdress::interruptAdress::BMI160_INT_MAP_1_ADDR, INTAdress::mask::BMI160_INT1_DATA_READY_MASK, INTAdress::interruptAdress::BMI160_INT_MAP_1_ADDR, INTAdress::mask::BMI160_INT2_DATA_READY_MASK};
-    }
-    constexpr EventMap eventMap(const AnyMotion&) {
-        return {INTAdress::interruptAdress::BMI160_INT_MAP_0_ADDR, INTAdress::mask::BMI160_INT1_SLOPE_MASK, INTAdress::interruptAdress::BMI160_INT_MAP_2_ADDR, INTAdress::mask::BMI160_INT2_SLOPE_MASK};
-    }
-    constexpr EventMap eventMap(const SigMotion&) {              //  shares the any-motion output with any no and significal
-        return {INTAdress::interruptAdress::BMI160_INT_MAP_0_ADDR, INTAdress::mask::BMI160_INT1_SLOPE_MASK, INTAdress::interruptAdress::BMI160_INT_MAP_2_ADDR, INTAdress::mask::BMI160_INT2_SLOPE_MASK};
-    }
-    constexpr EventMap eventMap(const NoMotion&) {
-        return {INTAdress::interruptAdress::BMI160_INT_MAP_0_ADDR, INTAdress::mask::BMI160_INT1_NO_MOTION_MASK, INTAdress::interruptAdress::BMI160_INT_MAP_2_ADDR, INTAdress::mask::BMI160_INT2_NO_MOTION_MASK};
-    }
-    constexpr EventMap eventMap(const Tap& t) {                  // depends on a runtime setting, so a function is the right shape
-        return t.double_tap
-            ? EventMap{INTAdress::interruptAdress::BMI160_INT_MAP_0_ADDR, INTAdress::mask::BMI160_INT1_DOUBLE_TAP_MASK,INTAdress::interruptAdress::BMI160_INT_MAP_2_ADDR, INTAdress::mask::BMI160_INT2_DOUBLE_TAP_MASK}
-            : EventMap{INTAdress::interruptAdress::BMI160_INT_MAP_0_ADDR, INTAdress::mask::BMI160_INT1_SINGLE_TAP_MASK, INTAdress::interruptAdress::BMI160_INT_MAP_2_ADDR, INTAdress::mask::BMI160_INT2_SINGLE_TAP_MASK};
-    }
+    // // one overload per event; the compiler picks it
+    // constexpr EventMap eventMap(const DataReady&) {
+    //     return {INTAdress::interruptAdress::BMI160_INT_MAP_1_ADDR, INTAdress::mask::BMI160_INT1_DATA_READY_MASK, INTAdress::interruptAdress::BMI160_INT_MAP_1_ADDR, INTAdress::mask::BMI160_INT2_DATA_READY_MASK};
+    // }
+    // constexpr EventMap eventMap(const AnyMotion&) {
+    //     return {INTAdress::interruptAdress::BMI160_INT_MAP_0_ADDR, INTAdress::mask::BMI160_INT1_SLOPE_MASK, INTAdress::interruptAdress::BMI160_INT_MAP_2_ADDR, INTAdress::mask::BMI160_INT2_SLOPE_MASK};
+    // }
+    // constexpr EventMap eventMap(const SigMotion&) {              //  shares the any-motion output with any no and significal
+    //     return {INTAdress::interruptAdress::BMI160_INT_MAP_0_ADDR, INTAdress::mask::BMI160_INT1_SLOPE_MASK, INTAdress::interruptAdress::BMI160_INT_MAP_2_ADDR, INTAdress::mask::BMI160_INT2_SLOPE_MASK};
+    // }
+    // constexpr EventMap eventMap(const NoMotion&) {
+    //     return {INTAdress::interruptAdress::BMI160_INT_MAP_0_ADDR, INTAdress::mask::BMI160_INT1_NO_MOTION_MASK, INTAdress::interruptAdress::BMI160_INT_MAP_2_ADDR, INTAdress::mask::BMI160_INT2_NO_MOTION_MASK};
+    // }
+    // constexpr EventMap eventMap(const Tap& t) {                  // depends on a runtime setting, so a function is the right shape
+    //     return t.double_tap
+    //         ? EventMap{INTAdress::interruptAdress::BMI160_INT_MAP_0_ADDR, INTAdress::mask::BMI160_INT1_DOUBLE_TAP_MASK,INTAdress::interruptAdress::BMI160_INT_MAP_2_ADDR, INTAdress::mask::BMI160_INT2_DOUBLE_TAP_MASK}
+    //         : EventMap{INTAdress::interruptAdress::BMI160_INT_MAP_0_ADDR, INTAdress::mask::BMI160_INT1_SINGLE_TAP_MASK, INTAdress::interruptAdress::BMI160_INT_MAP_2_ADDR, INTAdress::mask::BMI160_INT2_SINGLE_TAP_MASK};
+    // }
 
     namespace des{
 

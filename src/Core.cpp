@@ -12,10 +12,16 @@ reg(reg)
 {
 
 };
-IntEvent::IntEvent(Register* reg, Route* route, INTPinConfig* intConfig):
+IntEvent::IntEvent(Register* reg, Route* route, event::INTPinConfig* intConfig):
 reg(reg),
 _route(route),
 _intConfig(intConfig)
+{
+
+};
+
+CurrentInterrupt::CurrentInterrupt(Register* reg):
+reg(reg)
 {
 
 };
@@ -120,6 +126,27 @@ StatusType Register ::write(uint8_t dev_addr, uint8_t reg_addr, uint8_t *read_da
 void Register::delay(uint32_t ms){
     usleep(mx*1000);
 }
+// --------Declaring each interrupt function-------
+StatusType NoMotion:: enableEvent(){
+ 
+    StatusType rslt;
+    uint8_t data = 0;
+    uint8_t temp = 0;
+
+    /* Enable data ready interrupt in Int Enable 2 register */
+    rslt = reg->BMIGetRegs(adress, &data, 1);
+    if (rslt == BMI160_OK)
+    {
+        temp = data & ~mask;
+        data = temp | ((step_detect_int_cfg->step_detector_en << 3) & mask);
+
+        /* Writing data to INT ENABLE 2 Address */
+        rslt = reg->BMIGetRegs(adress, &data, 1);
+    }
+
+    return rslt;
+
+}
 
 // ---------Setting pins configuration ----------
 
@@ -149,7 +176,7 @@ uint8_t IntEvent::  allBits(const INTAdress::PinMasks& m)
     return m.out_en | m.mode | m.type | m.edge; 
 }
 
-uint8_t IntEvent:: pinBits(const INTAdress::PinMasks& m, const INTPinConfig& c) { // aply settings to pin 
+uint8_t IntEvent:: pinBits(const INTAdress::PinMasks& m, const event::INTPinConfig& c) { // aply settings to pin 
     uint8_t bits = m.out_en;                                  // an interrupt pin is always an output
     if (c.drive    == Drive::OpenDrain)     bits |= m.mode;
     if (c.polarity == Polarity::ActiveHigh) bits |= m.type;
@@ -205,30 +232,17 @@ StatusType IntEvent::_setIntSignal(){
 //  ------- Setting functions for each event ---------
 
 StatusType IntEvent::_enableInt(uint8_t mask, uint8_t enable){
-   
-    // int8_t rslt;
-    // uint8_t data = 0;
-    // uint8_t temp = 0;
-
-    // /* Enable data ready interrupt in Int Enable 2 register */
-    // rslt = reg->BMIGetRegs(enable, &data, 1);
-    // if (rslt == BMI160_OK)
-    // {
-    //     temp = data & ~mask;
-    //     data = temp | ((step_detect_int_cfg->step_detector_en << 3) & mask);
-
-    //     /* Writing data to INT ENABLE 2 Address */
-    //     rslt = reg->BMIGetRegs(enable, &data, 1);
-    // }
-
-    // return rslt;
+  
 
 
 }
 
-StatusType IntEvent::_configureInt(event::InterruptEvent event){
+StatusType IntEvent::_configureInt(CurrentInterrupt event,INTPin pin ){
      namespace d = event::des;
     const d::Descriptor des = d::describe(event);
-    _enableInt();
+
+    
+    
+    _enableInt(des.map1.mask, des.enable);
 
 }

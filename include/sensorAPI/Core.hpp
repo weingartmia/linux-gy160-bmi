@@ -65,18 +65,18 @@ class FIFOHandling{
 class IntEvent{
 
     public:
-        IntEvent(Register* reg, Route* route, INTPinConfig* intPinConfig);
+        IntEvent(Register* reg, Route* route, event::INTPinConfig* intPinConfig);
         
     private:
         Register* reg;
         Route* _route;
-        INTPinConfig* _intConfig;
+        event::INTPinConfig* _intConfig;
 
         //  ---Configuting pins--
 
         // helpers for bit manipulation
         uint8_t allBits(const INTAdress::PinMasks& m);
-        uint8_t pinBits(const INTAdress::PinMasks& m, const INTPinConfig& c);
+        uint8_t pinBits(const INTAdress::PinMasks& m, const event::INTPinConfig& c);
 
         StatusType _configIntOut();
         StatusType _configLatch();
@@ -91,32 +91,51 @@ class IntEvent{
         StatusType _setSource();
         StatusType _MapFeatureInterrupt(const event::EventMap& m, Route route);
         // assembling
-        StatusType _configureInt(event::InterruptEvent event);
+        StatusType _configureInt(CurrentInterrupt event,INTPin pin);
 
   
 };
 
 class CurrentInterrupt{
     public:
+        CurrentInterrupt(Register* reg);
         uint8_t mask;
         uint8_t adress;
+        event::InterruptEvent event;
 
         virtual StatusType enableEvent();
         virtual StatusType disableEvent();
 
         virtual StatusType setDuration();
         virtual StatusType setSource();
+    protected:
+        Register * reg;
+      
+
 };
 
 class NoMotion: public CurrentInterrupt{
     public:
+
+        // uint8_t mask;
+        // uint8_t adress;
         StatusType enableEvent() override;
         StatusType disableEvent() override;
         StatusType setDuration() override;
         StatusType setSource() override;
 
 };
+class DataReady:public CurrentInterrupt{
+    public:
+        // uint8_t mask;
+        // uint8_t adress;
+        StatusType enableEvent() override;
+        StatusType disableEvent() override;
+        StatusType setDuration() override;
+        StatusType setSource() override;
 
+
+};
 class CalibrationFOC{
 
 };
