@@ -229,7 +229,7 @@ StatusType IntEvent::_setIntSignal(){
     rslt = _configLatch();
 
 }
-//  ------- Setting functions for each event ---------
+// Shared API for each interrupt
 
 StatusType IntEvent::_enableInt(uint8_t mask, uint8_t enable){
   
@@ -238,11 +238,24 @@ StatusType IntEvent::_enableInt(uint8_t mask, uint8_t enable){
 }
 
 StatusType IntEvent::_configureInt(CurrentInterrupt event,INTPin pin ){
-     namespace d = event::des;
-    const d::Descriptor des = d::describe(event);
+    namespace d = event::des;
+    const d::Descriptor des = event.describe();
 
     
     
     _enableInt(des.map1.mask, des.enable);
+
+}
+
+//  ------- Setting functions for each event ---------
+
+event::des::Descriptor NoMotion::describe(){
+    
+    const uint8_t axes = (e.x ? INTAdress::enable::intEn2::BMI160_NO_MOTION_X_INT_EN_MASK : 0)
+            | (e.y ? INTAdress::enable::intEn2::BMI160_NO_MOTION_Y_INT_EN_MASK : 0)
+            | (e.z ? INTAdress::enable::intEn2::BMI160_NO_MOTION_Z_INT_EN_MASK : 0);
+    return {{INTAdress::interruptAdress::BMI160_INT_ENABLE_2_ADDR, axes},
+            {INTAdress::interruptAdress::BMI160_INT_MAP_0_ADDR,INTAdress::mask::BMI160_INT1_NO_MOTION_MASK},
+            {INTAdress::interruptAdress::BMI160_INT_MAP_2_ADDR,INTAdress::mask::BMI160_INT2_NO_MOTION_MASK}};
 
 }

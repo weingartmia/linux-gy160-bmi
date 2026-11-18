@@ -62,7 +62,7 @@ class FIFOHandling{
 };
 
 
-class IntEvent{
+class IntEvent{ 
 
     public:
         IntEvent(Register* reg, Route* route, event::INTPinConfig* intPinConfig);
@@ -91,30 +91,34 @@ class IntEvent{
         StatusType _setSource();
         StatusType _MapFeatureInterrupt(const event::EventMap& m, Route route);
         // assembling
-        StatusType _configureInt(CurrentInterrupt event,INTPin pin);
+        StatusType _configureInt(Interrupt event,INTPin pin);
 
   
 };
 
-class CurrentInterrupt{
+class Interrupt{ // abstract class for all interrputs
     public:
-        CurrentInterrupt(Register* reg);
+        Interrupt(Register* reg);
         uint8_t mask;
         uint8_t adress;
-        event::InterruptEvent event;
+       
 
-        virtual StatusType enableEvent();
+        virtual StatusType enableEvent() ;
         virtual StatusType disableEvent();
 
         virtual StatusType setDuration();
         virtual StatusType setSource();
+
+        virtual event::des::Descriptor describe();
     protected:
         Register * reg;
+        event::InterruptEvent currentEvent;
+
       
 
 };
 
-class NoMotion: public CurrentInterrupt{
+class NoMotion: public Interrupt{
     public:
 
         // uint8_t mask;
@@ -124,8 +128,10 @@ class NoMotion: public CurrentInterrupt{
         StatusType setDuration() override;
         StatusType setSource() override;
 
+        event::des::Descriptor describe() override;
+
 };
-class DataReady:public CurrentInterrupt{
+class DataReady:public Interrupt{
     public:
         // uint8_t mask;
         // uint8_t adress;
