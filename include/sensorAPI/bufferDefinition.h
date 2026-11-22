@@ -927,12 +927,16 @@ namespace INTAdress{
     }
 
     namespace enable{
+        namespace dim {
+            constexpr uint8_t BMI160_X_INT_EN_MASK           = 0x01;
+            constexpr uint8_t BMI160_Y_INT_EN_MASK           = 0x02;
+            constexpr uint8_t BMI160_Z_INT_EN_MASK           = 0x04;
+
+        }
 
     // INT_EN_0, address 0x50: any-motion axes, taps, orientation, flat
         namespace intEn0{
-            constexpr uint8_t BMI160_ANY_MOTION_X_INT_EN_MASK           = 0x01;
-            constexpr uint8_t BMI160_ANY_MOTION_Y_INT_EN_MASK           = 0x02;
-            constexpr uint8_t BMI160_ANY_MOTION_Z_INT_EN_MASK           = 0x04;
+           
             constexpr uint8_t BMI160_ANY_MOTION_ALL_INT_EN_MASK         = 0x07;
             constexpr uint8_t BMI160_SIG_MOTION_INT_EN_MASK             = 0x07;   // uses the any-motion enables
             constexpr uint8_t BMI160_DOUBLE_TAP_INT_EN_MASK             = 0x10;
@@ -943,20 +947,16 @@ namespace INTAdress{
 
     // INT_EN_1, address 0x51: high-g axes, low-g, data ready, FIFO
         namespace intEn1{
-            constexpr uint8_t BMI160_HIGH_G_X_INT_EN_MASK               = 0x01;
-            constexpr uint8_t BMI160_HIGH_G_Y_INT_EN_MASK               = 0x02;
-            constexpr uint8_t BMI160_HIGH_G_Z_INT_EN_MASK               = 0x04;
+  
             constexpr uint8_t BMI160_LOW_G_INT_EN_MASK                  = 0x08;
             constexpr uint8_t BMI160_DATA_RDY_INT_EN_MASK               = 0x10;
             constexpr uint8_t BMI160_FIFO_FULL_INT_EN_MASK              = 0x20;
-             uint8_t BMI160_FIFO_WATERMARK_INT_EN_MASK         = 0x40;
+            constexpr uint8_t BMI160_FIFO_WATERMARK_INT_EN_MASK         = 0x40;
         }
 
     // INT_EN_2, address 0x52: no-motion axes, step detector
         namespace intEn2{
-            constexpr uint8_t BMI160_NO_MOTION_X_INT_EN_MASK            = 0x01;
-            constexpr uint8_t BMI160_NO_MOTION_Y_INT_EN_MASK            = 0x02;
-            constexpr uint8_t BMI160_NO_MOTION_Z_INT_EN_MASK            = 0x04;
+   
             constexpr uint8_t BMI160_STEP_DETECT_INT_EN_MASK            = 0x08;
             constexpr uint8_t BMI160_STEP_DETECT_EN_MASK                = 0x08;   // same bit as the line above
         }

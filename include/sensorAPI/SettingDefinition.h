@@ -152,7 +152,8 @@ namespace event {
         };
         struct Descriptor{
             RegBit enable;
-            RegBit map1, map2;
+            RegBit map;
+            int8_t pos;
         };
 
     

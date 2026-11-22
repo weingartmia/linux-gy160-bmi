@@ -84,7 +84,10 @@ class IntEvent{
 
         // ---Configuring interrputs for pins ---
         // preparing
-        StatusType _enableInt(uint8_t mask, uint8_t enable);
+       
+        
+
+        StatusType _enableInt(uint8_t mask, event::des::RegBit enable);
         StatusType _disablePin();
         // setting
         StatusType _setDuration();
@@ -99,18 +102,22 @@ class IntEvent{
 class Interrupt{ // abstract class for all interrputs
     public:
         Interrupt(Register* reg);
-        uint8_t mask;
-        uint8_t adress;
+       
        
 
-        virtual StatusType enableEvent() ;
+        virtual StatusType enableEvent(event::des::Descriptor des) ;
         virtual StatusType disableEvent();
 
         virtual StatusType setDuration();
         virtual StatusType setSource();
 
-        virtual event::des::Descriptor describe();
+         virtual event::des::Descriptor describe(INTPin pin );
+
+       
     protected:
+
+       
+       
         Register * reg;
         event::InterruptEvent currentEvent;
 
@@ -123,19 +130,23 @@ class NoMotion: public Interrupt{
 
         // uint8_t mask;
         // uint8_t adress;
-        StatusType enableEvent() override;
+        StatusType enableEvent(event::des::Descriptor des) override;
         StatusType disableEvent() override;
         StatusType setDuration() override;
         StatusType setSource() override;
 
-        event::des::Descriptor describe() override;
+        event::des::Descriptor describe(INTPin pin) override;
+
+        event::NoMotion currentEvent;
+
+    
 
 };
 class DataReady:public Interrupt{
     public:
         // uint8_t mask;
         // uint8_t adress;
-        StatusType enableEvent() override;
+       
         StatusType disableEvent() override;
         StatusType setDuration() override;
         StatusType setSource() override;
