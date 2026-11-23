@@ -125,27 +125,6 @@ StatusType Register ::write(uint8_t dev_addr, uint8_t reg_addr, uint8_t *read_da
 void Register::delay(uint32_t ms){
     usleep(mx*1000);
 }
-// --------Declaring each interrupt function-------
-StatusType NoMotion:: enableEvent(){
- 
-    StatusType rslt;
-    uint8_t data = 0;
-    uint8_t temp = 0;
-
-    /* Enable data ready interrupt in Int Enable 2 register */
-    rslt = reg->BMIGetRegs(adress, &data, 1);
-    if (rslt == BMI160_OK)
-    {
-        temp = data & ~mask;
-        data = temp | ((step_detect_int_cfg->step_detector_en << 3) & mask);
-
-        /* Writing data to INT ENABLE 2 Address */
-        rslt = reg->BMIGetRegs(adress, &data, 1);
-    }
-
-    return rslt;
-
-}
 
 // ---------Setting pins configuration ----------
 
@@ -237,6 +216,7 @@ StatusType IntEvent::_enableInt(uint8_t mask, event::des::RegBit enable){
 }
 
 StatusType IntEvent::_configureInt(Interrupt event,INTPin pin ){
+
     namespace d = event::des;
     const d::Descriptor des = event.describe(pin);
     event.enableEvent(des);
@@ -247,77 +227,86 @@ StatusType IntEvent::_configureInt(Interrupt event,INTPin pin ){
 
 }
 
-//  ------- Setting functions for each event ---------
+
+//---- default implentation by abstract class-----
 
 StatusType Interrupt::enableEvent(event::des::Descriptor des){
-    int8_t rslt;
+    StatusType rslt;
     uint8_t data = 0;
     uint8_t temp = 0;
 
-    /* Enable data ready interrupt in Int Enable 1 register */
-    rslt = reg->BMIGetRegs(BMI160_INT_ENABLE_1_ADDR, &data, 1);
+
+    rslt = reg->BMIGetRegs(des.enable.reg, &data, 1);
     if (rslt == BMI160_OK)
     {
-        temp = data & ~BMI160_DATA_RDY_INT_EN_MASK;
-        data = temp | ((1 << 4) & BMI160_DATA_RDY_INT_EN_MASK);
+        temp = data & ~des.enable.mask;
+      
+        data = temp | ((1 << des.enablePos) & des.enable.mask);
 
-        /* Writing data to INT ENABLE 1 Address */
-        rslt = reg->BMISetRegs(BMI160_INT_ENABLE_1_ADDR, &data, 1);
+      
+        rslt = reg->BMISetRegs(des.enable.reg, &data, 1);
     }
 
     return rslt;
 
 }
 
+StatusType Interrupt::setSource(event::des::Descriptor des){
+   
+    uint8_t data = 0;
+    uint8_t temp = 0;
+
+    
+    StatusType rslt = reg->BMIGetRegs(des.enable.reg, &data, 1);
+    if (rslt == BMI160_OK)
+    {
+        temp = data & ~ des.source;
+        data = temp | ((0 << des.sourcePos) & des.source); // getting filtered data with 0
+
+        rslt = reg->BMISetRegs(des.enable.reg, &data, 1);
+    }
+
+    return rslt;
+}
+ // ------Descripiting each interrupt ---------
+
 event::des::Descriptor NoMotion::describe(INTPin pin ){
     event::des::RegBit mask1 ={INTAdress::interruptAdress::BMI160_INT_MAP_0_ADDR,INTAdress::mask::BMI160_INT1_NO_MOTION_MASK};
     event::des::RegBit mask2 ={INTAdress::interruptAdress::BMI160_INT_MAP_2_ADDR,INTAdress::mask::BMI160_INT2_NO_MOTION_MASK};
 
-    const uint8_t axes = (this->currentEvent.x ? INTAdress::enable::intEn2::BMI160_NO_MOTION_X_INT_EN_MASK : 0)
-            | (this->currentEvent.y ? INTAdress::enable::intEn2::BMI160_NO_MOTION_Y_INT_EN_MASK : 0)
-            | (this->currentEvent.z ? INTAdress::enable::intEn2::BMI160_NO_MOTION_Z_INT_EN_MASK : 0);
+    const uint8_t axes = (this->currentEvent.x ? INTAdress::enable::dim::BMI160_X_INT_EN_MASK : 0)
+            | (this->currentEvent.y ? INTAdress::enable::dim::BMI160_Y_INT_EN_MASK : 0)
+            | (this->currentEvent.z ? INTAdress::enable::dim::BMI160_Z_INT_EN_MASK : 0);
+
     return {{INTAdress::interruptAdress::BMI160_INT_ENABLE_2_ADDR, axes},
-             (pin == INTPin::Int1 ? mask1:mask2) 
+             (pin == INTPin::Int1 ? mask1:mask2),
+            INTAdress::intDataReg::BMI160_MOTION_SRC_INT_MASK 
+
         };
 }
 
+event::des::Descriptor SigMotion::describe(INTPin pin){
 
+}
+
+event::des::Descriptor AnyMotion::describe(INTPin pin){
+
+}
+
+//  ------- Setting functions for specific events ---------
 StatusType NoMotion::enableEvent(event::des::Descriptor des){
-   int8_t rslt;
+   
     uint8_t data = 0;
-    uint8_t temp = 0;
 
-    /* Enable no motion x, no motion y, no motion z
-     * in Int Enable 2 register */
-    rslt = reg->BMIGetRegs(des.enable.mask, &data, 1);
+ 
+   StatusType rslt = reg->BMIGetRegs(des.enable.reg, &data, 1);
+
     if (rslt == BMI160_OK)
     {
-        if ()
-        {
-            temp = data & ~BMI160_NO_MOTION_X_INT_EN_MASK;
-
-            /* Adding No_motion x axis */
-            data = temp | (1 & BMI160_NO_MOTION_X_INT_EN_MASK);
-        }
-
-        if (no_mot_int_cfg->no_motion_y == 1)
-        {
-            temp = data & ~BMI160_NO_MOTION_Y_INT_EN_MASK;
-
-            /* Adding No_motion x axis */
-            data = temp | ((1 << 1) & BMI160_NO_MOTION_Y_INT_EN_MASK);
-        }
-
-        if (no_mot_int_cfg->no_motion_z == 1)
-        {
-            temp = data & ~BMI160_NO_MOTION_Z_INT_EN_MASK;
-
-            /* Adding No_motion x axis */
-            data = temp | ((1 << 2) & BMI160_NO_MOTION_Z_INT_EN_MASK);
-        }
-
-        /* write data to Int Enable 2 register */
-        rslt = bmi160_set_regs(BMI160_INT_ENABLE_2_ADDR, &data, 1, dev);
+     
+        data = (data & ~INTAdress::enable::dim::NO_MOTION_AXES_MASK) | des.enable.mask;
+       
+        rslt = reg->BMISetRegs(des.enable.reg, &data, 1);
     }
 
     return rslt;

@@ -155,9 +155,9 @@
 // #define BMI160_INT2_FLAT_MASK                     UINT8_C(0x80)
 
 /** Mask definitions for INT_DATA register */
-#define BMI160_TAP_SRC_INT_MASK                   UINT8_C(0x08)
-#define BMI160_LOW_HIGH_SRC_INT_MASK              UINT8_C(0x80)
-#define BMI160_MOTION_SRC_INT_MASK                UINT8_C(0x80)
+// #define BMI160_TAP_SRC_INT_MASK                   UINT8_C(0x08) == int data register
+// #define BMI160_LOW_HIGH_SRC_INT_MASK              UINT8_C(0x80)
+// #define BMI160_MOTION_SRC_INT_MASK                UINT8_C(0x80)
 
 /** Mask definitions for INT_MOTION register */
 #define BMI160_SLOPE_INT_DUR_MASK                 UINT8_C(0x03)
@@ -932,6 +932,13 @@ namespace INTAdress{
             constexpr uint8_t BMI160_Y_INT_EN_MASK           = 0x02;
             constexpr uint8_t BMI160_Z_INT_EN_MASK           = 0x04;
 
+            
+            constexpr uint8_t NO_MOTION_AXES_MASK =
+            BMI160_NO_MOTION_X_INT_EN_MASK |
+            BMI160_NO_MOTION_Y_INT_EN_MASK |
+            BMI160_NO_MOTION_Z_INT_EN_MASK; 
+
+
         }
 
     // INT_EN_0, address 0x50: any-motion axes, taps, orientation, flat
@@ -966,6 +973,12 @@ namespace INTAdress{
         constexpr uint8_t BMI160_INT1_INPUT_EN_MASK                 = 0x10;
         constexpr uint8_t BMI160_INT2_INPUT_EN_MASK                 = 0x20;
         constexpr uint8_t BMI160_INT_LATCH_MASK                     = 0x0F;
+    }
+    namespace intDataReg{
+        constexpr uint8_t BMI160_TAP_SRC_INT_MASK                =  0x08;
+        constexpr uint8_t BMI160_LOW_HIGH_SRC_INT_MASK           =   0x80;
+        constexpr uint8_t BMI160_MOTION_SRC_INT_MASK             =   0x80;
+
     }
 
 

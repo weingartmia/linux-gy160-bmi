@@ -153,7 +153,11 @@ namespace event {
         struct Descriptor{
             RegBit enable;
             RegBit map;
-            int8_t pos;
+            uint8_t source;
+
+            uint8_t enablePos;
+            uint8_t sourcePos;
+
         };
 
     

@@ -85,8 +85,6 @@ class IntEvent{
         // ---Configuring interrputs for pins ---
         // preparing
        
-        
-
         StatusType _enableInt(uint8_t mask, event::des::RegBit enable);
         StatusType _disablePin();
         // setting
@@ -108,10 +106,10 @@ class Interrupt{ // abstract class for all interrputs
         virtual StatusType enableEvent(event::des::Descriptor des) ;
         virtual StatusType disableEvent();
 
-        virtual StatusType setDuration();
-        virtual StatusType setSource();
+        virtual StatusType setDuration(event::des::Descriptor des);
+        virtual StatusType setSource(event::des::Descriptor des);
 
-         virtual event::des::Descriptor describe(INTPin pin );
+         virtual event::des::Descriptor describe(INTPin pin ) =0;
 
        
     protected:
@@ -150,6 +148,30 @@ class DataReady:public Interrupt{
         StatusType disableEvent() override;
         StatusType setDuration() override;
         StatusType setSource() override;
+
+        event::des::Descriptor describe(INTPin pin) override;
+
+
+};
+
+class SigMotion:public Interrupt{
+
+    public:
+        StatusType disableEvent() override;
+        StatusType setDuration() override;
+        StatusType setSource() override;
+
+        event::des::Descriptor describe(INTPin pin) override;
+
+};
+
+class AnyMotion :public Interrupt{
+    public:
+        StatusType disableEvent() override;
+        StatusType setDuration() override;
+        StatusType setSource() override;
+
+        event::des::Descriptor describe(INTPin pin) override;
 
 
 };
