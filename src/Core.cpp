@@ -206,31 +206,38 @@ StatusType IntEvent::_setIntSignal(){
 
     rslt = _configLatch();
 
+    return rslt;
+
 }
 // Shared API for each interrupt
 
-StatusType IntEvent::_enableInt(uint8_t mask, event::des::RegBit enable){
-  
 
+StatusType IntEvent::configureInt(Interrupt event,INTPin pin ){
 
-}
-
-StatusType IntEvent::_configureInt(Interrupt event,INTPin pin ){
-
-    namespace d = event::des;
-    const d::Descriptor des = event.describe(pin);
-    event.enableEvent(des);
-
-    
-    
-    // _enableInt(des.map1.reg, des.enable);
+    return event.configureInt(pin);
 
 }
 
 
 //---- default implentation by abstract class-----
 
-StatusType Interrupt::enableEvent(event::des::Descriptor des){
+
+StatusType Interrupt::configureInt(INTPin pin){
+    namespace d = event::des;
+    const d::Descriptor des = this->_describe(pin);
+    StatusType rslt =this->_enableEvent(des);
+    if (rslt != BMI160_OK) return rslt;
+    rslt=this->_mapFeatureInterrupt();
+    if (rslt != BMI160_OK) return rslt;
+    rslt = this->_setSource(des);
+    if (rslt != BMI160_OK) return rslt;
+    rslt = this->_setDuration(des);
+
+    return rslt;
+
+}
+
+StatusType Interrupt::_enableEvent(event::des::Descriptor des){
     StatusType rslt;
     uint8_t data = 0;
     uint8_t temp = 0;
@@ -251,7 +258,7 @@ StatusType Interrupt::enableEvent(event::des::Descriptor des){
 
 }
 
-StatusType Interrupt::setSource(event::des::Descriptor des){
+StatusType Interrupt::_setSource(event::des::Descriptor des){
    
     uint8_t data = 0;
     uint8_t temp = 0;
@@ -268,9 +275,13 @@ StatusType Interrupt::setSource(event::des::Descriptor des){
 
     return rslt;
 }
+
+StatusType Interrupt::_setDuration(event::des::Descriptor){
+
+}
  // ------Descripiting each interrupt ---------
 
-event::des::Descriptor NoMotion::describe(INTPin pin ){
+event::des::Descriptor NoMotion::_describe(INTPin pin ){
     event::des::RegBit mask1 ={INTAdress::interruptAdress::BMI160_INT_MAP_0_ADDR,INTAdress::mask::BMI160_INT1_NO_MOTION_MASK};
     event::des::RegBit mask2 ={INTAdress::interruptAdress::BMI160_INT_MAP_2_ADDR,INTAdress::mask::BMI160_INT2_NO_MOTION_MASK};
 
@@ -280,21 +291,41 @@ event::des::Descriptor NoMotion::describe(INTPin pin ){
 
     return {{INTAdress::interruptAdress::BMI160_INT_ENABLE_2_ADDR, axes},
              (pin == INTPin::Int1 ? mask1:mask2),
-            INTAdress::intDataReg::BMI160_MOTION_SRC_INT_MASK 
+            INTAdress::intDataReg::BMI160_MOTION_SRC_INT_MASK,
+            INTAdress::intDataPos::BMI160_NO_MOTION_INT_DUR_MASK,
+            INTAdress::intDataPos::BMI160_NO_MOTION_SEL_BIT_MASK,
+            INTAdress::pos::noDataEnable,
+            INTAdress::pos::motionsSource
 
         };
 }
 
-event::des::Descriptor SigMotion::describe(INTPin pin){
+event::des::Descriptor SigMotion::_describe(INTPin pin){
+
 
 }
 
-event::des::Descriptor AnyMotion::describe(INTPin pin){
+event::des::Descriptor AnyMotion::_describe(INTPin pin){
+
+    event::des::RegBit mask1 ={INTAdress::interruptAdress::BMI160_INT_MAP_0_ADDR,INTAdress::mask::BMI160_INT1_NO_MOTION_MASK};
+    event::des::RegBit mask2 ={INTAdress::interruptAdress::BMI160_INT_MAP_2_ADDR,INTAdress::mask::BMI160_INT2_NO_MOTION_MASK};
+
+    const uint8_t axes = (this->currentEvent.x ? INTAdress::enable::dim::BMI160_X_INT_EN_MASK : 0)
+            | (this->currentEvent.y ? INTAdress::enable::dim::BMI160_Y_INT_EN_MASK : 0)
+            | (this->currentEvent.z ? INTAdress::enable::dim::BMI160_Z_INT_EN_MASK : 0);
+
+    return {{INTAdress::interruptAdress::BMI160_INT_ENABLE_2_ADDR, axes},
+             (pin == INTPin::Int1 ? mask1:mask2),
+            INTAdress::intDataReg::BMI160_MOTION_SRC_INT_MASK,
+            INTAdress::pos::noDataEnable,
+            INTAdress::pos::motionsSource
+
+        };
 
 }
 
 //  ------- Setting functions for specific events ---------
-StatusType NoMotion::enableEvent(event::des::Descriptor des){
+StatusType NoMotion::_enableEvent(event::des::Descriptor des){
    
     uint8_t data = 0;
 
@@ -310,4 +341,51 @@ StatusType NoMotion::enableEvent(event::des::Descriptor des){
     }
 
     return rslt;
+}
+
+StatusType NoMotion::_setDuration(event::des::Descriptor des){
+   
+    uint8_t data = 0;
+    uint8_t temp = 0;
+    uint8_t temp_1 = 0;
+    uint8_t data_array[2] = { 0 };
+
+    /* Configuring INT_MOTION register */
+    uint8_t reg_addr = INTAdress::interruptAdress::BMI160_INT_MOTION_0_ADDR;
+    StatusType rslt = reg->BMIGetRegs(reg_addr, &data, 1);
+    if (rslt == BMI160_OK)
+    {
+        temp = data & ~INTAdress::intDataPos::BMI160_NO_MOTION_INT_DUR_MASK;
+
+        /* Adding no_motion duration */
+        data = temp | ((currentEvent.duration << 2) &INTAdress::intDataPos::BMI160_NO_MOTION_INT_DUR_MASK);
+
+        /* Write data to NO_MOTION 0 address */
+        rslt = reg->BMISetRegs(reg_addr, &data, 1);
+        if (rslt == BMI160_OK)
+        {
+            reg_addr = INTAdress::interruptAdress::BMI160_INT_MOTION_3_ADDR;
+            rslt = reg->BMIGetRegs(reg_addr, &data, 1);
+            if (rslt == BMI160_OK)
+            {
+                temp = data & ~INTAdress::intDataPos::BMI160_NO_MOTION_SEL_BIT_MASK;
+
+                /* Adding no_motion_sel bit */
+                temp_1 = (no_mot_int_cfg->no_motion_sel & INTAdress::intDataPos:BMI160_NO_MOTION_SEL_BIT_MASK);
+                data = (temp | temp_1);
+                data_array[1] = data;
+
+                /* Adding no motion threshold */
+                data_array[0] = no_mot_int_cfg->no_motion_thres;
+                reg_addr = INTAdress::interruptAdress::BMI160_INT_MOTION_2_ADDR;
+
+                /* writing data to INT_MOTION 2 and INT_MOTION 3
+                 * address simultaneously */
+                rslt = reg->BMISetRegs(reg_addr, data_array, 2);
+            }
+        }
+    }
+
+    return rslt;
+
 }

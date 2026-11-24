@@ -66,6 +66,9 @@ class IntEvent{
 
     public:
         IntEvent(Register* reg, Route* route, event::INTPinConfig* intPinConfig);
+
+        // assembling interruput setting
+        StatusType configureInt(Interrupt event,INTPin pin);
         
     private:
         Register* reg;
@@ -82,17 +85,10 @@ class IntEvent{
         StatusType _configLatch();
         StatusType _setIntSignal();
 
-        // ---Configuring interrputs for pins ---
-        // preparing
-       
-        StatusType _enableInt(uint8_t mask, event::des::RegBit enable);
         StatusType _disablePin();
-        // setting
-        StatusType _setDuration();
-        StatusType _setSource();
-        StatusType _MapFeatureInterrupt(const event::EventMap& m, Route route);
-        // assembling
-        StatusType _configureInt(Interrupt event,INTPin pin);
+      
+        
+  
 
   
 };
@@ -100,81 +96,145 @@ class IntEvent{
 class Interrupt{ // abstract class for all interrputs
     public:
         Interrupt(Register* reg);
-       
-       
 
-        virtual StatusType enableEvent(event::des::Descriptor des) ;
-        virtual StatusType disableEvent();
-
-        virtual StatusType setDuration(event::des::Descriptor des);
-        virtual StatusType setSource(event::des::Descriptor des);
-
-         virtual event::des::Descriptor describe(INTPin pin ) =0;
-
+        
+        virtual StatusType configureInt(INTPin pin);
        
     protected:
+    
+        virtual StatusType _enableEvent(event::des::Descriptor des) ;
+        virtual StatusType _disableEvent();
 
-       
-       
+        virtual StatusType _setDuration(event::des::Descriptor des);
+        virtual StatusType _setSource(event::des::Descriptor des);
+
+        virtual event::des::Descriptor _describe(INTPin pin );
+
+        StatusType _mapFeatureInterrupt(const event::EventMap& m, Route route); 
+
+
         Register * reg;
         event::InterruptEvent currentEvent;
 
-      
-
 };
 
-class NoMotion: public Interrupt{
-    public:
-
-        // uint8_t mask;
-        // uint8_t adress;
-        StatusType enableEvent(event::des::Descriptor des) override;
-        StatusType disableEvent() override;
-        StatusType setDuration() override;
-        StatusType setSource() override;
-
-        event::des::Descriptor describe(INTPin pin) override;
-
-        event::NoMotion currentEvent;
-
-    
-
-};
 class DataReady:public Interrupt{
     public:
         // uint8_t mask;
         // uint8_t adress;
        
-        StatusType disableEvent() override;
-        StatusType setDuration() override;
-        StatusType setSource() override;
+        StatusType _disableEvent() override;
+        StatusType _setDuration(event::des::Descriptor des) override =0;
+        StatusType _setSource(event::des::Descriptor des) override =0;
 
-        event::des::Descriptor describe(INTPin pin) override;
+        event::des::Descriptor _describe(INTPin pin) override;
 
 
 };
 
+
+
+class NoMotion: public Interrupt{
+    public:
+
+        StatusType _enableEvent(event::des::Descriptor des) override;
+        StatusType _disableEvent() override;
+        StatusType _setDuration(event::des::Descriptor des) override;
+        
+
+        event::des::Descriptor _describe(INTPin pin) override;
+
+        event::NoMotion currentEvent;
+
+};
+
+
 class SigMotion:public Interrupt{
 
     public:
-        StatusType disableEvent() override;
-        StatusType setDuration() override;
-        StatusType setSource() override;
+        StatusType _disableEvent() override;
+        StatusType _setDuration(event::des::Descriptor des) override;
+       
 
-        event::des::Descriptor describe(INTPin pin) override;
+        event::des::Descriptor _describe(INTPin pin) override;
+
+        event::SigMotion currentEvent;
 
 };
 
 class AnyMotion :public Interrupt{
     public:
-        StatusType disableEvent() override;
-        StatusType setDuration() override;
-        StatusType setSource() override;
+        StatusType _disableEvent() override;
+        StatusType _setDuration(event::des::Descriptor des) override;
+     
+        event::des::Descriptor _describe(INTPin pin) override;
 
-        event::des::Descriptor describe(INTPin pin) override;
+        event::AnyMotion currentEvent;
 
 
 };
+
+class StepDetect: public Interrupt{
+    public:
+        StatusType _disableEvent() override;
+        StatusType _setDuration(event::des::Descriptor des) override =0;
+        StatusType _setSource(event::des::Descriptor des) override=0;
+
+        event::des::Descriptor _describe(INTPin pin) override;
+};
+
+class Tap: public Interrupt{
+    public:
+        StatusType _enableEvent(event::des::Descriptor) override;
+        StatusType _disableEvent() override;
+        StatusType _setDuration(event::des::Descriptor des) override =0;
+    
+
+        event::des::Descriptor _describe(INTPin pin) override;
+
+};
+class Orient: public Interrupt{
+    public:
+        StatusType _disableEvent() override;
+        StatusType _setDuration(event::des::Descriptor) override =0;
+        StatusType _setSource(event::des::Descriptor) override =0;
+
+        event::des::Descriptor _describe(INTPin pin) override;
+
+};
+
+class Flat: public Interrupt{
+    public:
+        StatusType _disableEvent() override;
+        StatusType _setDuration(event::des::Descriptor) override =0;
+        StatusType _setSource(event::des::Descriptor) override =0;
+       
+
+        event::des::Descriptor _describe(INTPin pin) override;
+
+};
+
+class LowG: public Interrupt{
+    public:
+        StatusType _disableEvent() override;
+        StatusType _setDuration(event::des::Descriptor des) override= 0;
+       
+
+        event::des::Descriptor _describe(INTPin pin) override;
+
+};
+
+class HighG : public Interrupt{
+ public:
+        StatusType _disableEvent() override;
+        StatusType _setDuration(event::des::Descriptor des) override= 0;
+       
+
+        event::des::Descriptor _describe(INTPin pin) override;
+
+};
+
+
 class CalibrationFOC{
 
 };

@@ -54,7 +54,7 @@ namespace event {
     };
     struct NoMotion   { 
         uint8_t threshold; 
-        uint8_t duration;
+        uint8_t duration = 1;
         bool x= true, y= true, z= true;
     };
 
@@ -154,6 +154,7 @@ namespace event {
             RegBit enable;
             RegBit map;
             uint8_t source;
+          
 
             uint8_t enablePos;
             uint8_t sourcePos;
