@@ -128,40 +128,6 @@ void Register::delay(uint32_t ms){
 
 // ---------Setting pins configuration ----------
 
-StatusType IntEvent :: _MapFeatureInterrupt(const event::EventMap& m, Route route ){
-    
-    const bool isINT1 = (route == Route::Int1 || route == Route::Both);
-    const bool isINT2 = (route == Route::Int2 || route == Route::Both);
-
-    uint8_t d[3];
-    StatusType rslt=reg->BMIGetRegs(INTAdress::interruptAdress::BMI160_INT_MAP_0_ADDR, d, 3);
-    if (rslt != BMI160_OK);
-        return rslt;
-
-    auto apply = [&](uint8_t r, uint8_t mask, bool on) {
-        uint8_t& b = d[r -INTAdress::interruptAdress::BMI160_INT_MAP_0_ADDR];
-        b = on ? (b | mask) : (b & ~mask);
-    };
-    apply(m.reg1, m.mask1, isINT1);                 // clears the bit when the event is not routed there
-    apply(m.reg2, m.mask2, isINT2);
-
-    rslt=reg->BMISetRegs(INTAdress::interruptAdress::BMI160_INT_MAP_0_ADDR, d, 3);
-    return rslt;
-}
-// select all bits
-uint8_t IntEvent::  allBits(const INTAdress::PinMasks& m) 
-{ 
-    return m.out_en | m.mode | m.type | m.edge; 
-}
-
-uint8_t IntEvent:: pinBits(const INTAdress::PinMasks& m, const event::INTPinConfig& c) { // aply settings to pin 
-    uint8_t bits = m.out_en;                                  // an interrupt pin is always an output
-    if (c.drive    == Drive::OpenDrain)     bits |= m.mode;
-    if (c.polarity == Polarity::ActiveHigh) bits |= m.type;
-    if (c.trigger  == Trigger::Edge)        bits |= m.edge;
-    return bits;
-}
-
 
 StatusType IntEvent:: _configIntOut(){// set pin behaviour
     StatusType rslt;
@@ -175,17 +141,33 @@ StatusType IntEvent:: _configIntOut(){// set pin behaviour
     return rslt;
     
     if (*_route == Route::Int1 || *_route == Route::Both){
-        data = static_cast<uint8_t>((data & ~allBits(INTAdress::kInt1)) | pinBits(INTAdress::kInt1, *_intConfig));
+        data = static_cast<uint8_t>((data & ~_allBits(INTAdress::kInt1)) | _pinBits(INTAdress::kInt1, *_intConfig));
 
     }
-        if (*_route== Route::Int1||* _route==Route::Int2){
-        data = static_cast<uint8_t>((data & ~allBits(INTAdress::kInt2)) | pinBits(INTAdress::kInt2, *_intConfig));
+        if (*_route== Route::Both||* _route==Route::Int2){
+        data = static_cast<uint8_t>((data & ~_allBits(INTAdress::kInt2)) | _pinBits(INTAdress::kInt2, *_intConfig));
     }
 
     rslt = reg->BMIGetRegs(INTAdress::interruptAdress::BMI160_INT_OUT_CTRL_ADDR, &data, 1);
     return rslt;
 
 }
+
+uint8_t IntEvent::  _allBits(const INTAdress::PinMasks& m) 
+{ 
+    return m.out_en | m.mode | m.type | m.edge; 
+}
+
+uint8_t IntEvent:: _pinBits(const INTAdress::PinMasks& m, const event::INTPinConfig& c) { // aply settings to pin 
+    uint8_t bits = m.out_en;                                  // an interrupt pin is always an output
+    if (c.drive    == Drive::OpenDrain)     bits |= m.mode;
+    if (c.polarity == Polarity::ActiveHigh) bits |= m.type;
+    if (c.trigger  == Trigger::Edge)        bits |= m.edge;
+    return bits;
+}
+
+
+
 
 StatusType IntEvent::_configLatch(){// setting how long an interrupt stays asserted
     uint8_t data = 0;
@@ -209,8 +191,7 @@ StatusType IntEvent::_setIntSignal(){
     return rslt;
 
 }
-// Shared API for each interrupt
-
+//  ------Shared API for each interrupt--------
 
 StatusType IntEvent::configureInt(Interrupt event,INTPin pin ){
 
@@ -218,16 +199,37 @@ StatusType IntEvent::configureInt(Interrupt event,INTPin pin ){
 
 }
 
+StatusType IntEvent::configureDataReady(INTPin pin){
+
+
+}
+
+StatusType Interrupt :: _mapFeatureInterrupt(const event::des::Descriptor m, Route route ){
+    
+    const bool isINT1 = (route == Route::Int1 || route == Route::Both);
+    const bool isINT2 = (route == Route::Int2 || route == Route::Both);
+
+    uint8_t d[3];
+    StatusType rslt=reg->BMIGetRegs(INTAdress::interruptAdress::BMI160_INT_MAP_0_ADDR, d, 3);
+    if (rslt != BMI160_OK)
+        return rslt;
+
+    INTAdress::apply(m.enable.reg, m.mask1, isINT1);  // clears the bit when the event is not routed there
+    INTAdress::apply(m.reg2, m.mask2, isINT2);
+
+    rslt=reg->BMISetRegs(INTAdress::interruptAdress::BMI160_INT_MAP_0_ADDR, d, 3);
+    return rslt;
+}
+
 
 //---- default implentation by abstract class-----
 
-
-StatusType Interrupt::configureInt(INTPin pin){
+StatusType Interrupt::configureInt(Route route){ // default configuration for interrupt
     namespace d = event::des;
     const d::Descriptor des = this->_describe(pin);
     StatusType rslt =this->_enableEvent(des);
     if (rslt != BMI160_OK) return rslt;
-    rslt=this->_mapFeatureInterrupt();
+    rslt=this->_mapFeatureInterrupt(des,route);
     if (rslt != BMI160_OK) return rslt;
     rslt = this->_setSource(des);
     if (rslt != BMI160_OK) return rslt;
@@ -292,8 +294,6 @@ event::des::Descriptor NoMotion::_describe(INTPin pin ){
     return {{INTAdress::interruptAdress::BMI160_INT_ENABLE_2_ADDR, axes},
              (pin == INTPin::Int1 ? mask1:mask2),
             INTAdress::intDataReg::BMI160_MOTION_SRC_INT_MASK,
-            INTAdress::intDataPos::BMI160_NO_MOTION_INT_DUR_MASK,
-            INTAdress::intDataPos::BMI160_NO_MOTION_SEL_BIT_MASK,
             INTAdress::pos::noDataEnable,
             INTAdress::pos::motionsSource
 
@@ -325,6 +325,22 @@ event::des::Descriptor AnyMotion::_describe(INTPin pin){
 }
 
 //  ------- Setting functions for specific events ---------
+
+
+StatusType DataReady::configureInt(INTPin pin){
+    namespace d= event::des;
+
+    d::Descriptor des = this->_describe(pin);
+    StatusType rslt = this->_enableEvent(des);
+    if (rslt != BMI160_OK) return rslt;
+
+}
+
+StatusType DataReady::_mapHardwareInterrupt(){
+
+}
+
+
 StatusType NoMotion::_enableEvent(event::des::Descriptor des){
    
     uint8_t data = 0;
@@ -371,12 +387,12 @@ StatusType NoMotion::_setDuration(event::des::Descriptor des){
                 temp = data & ~INTAdress::intDataPos::BMI160_NO_MOTION_SEL_BIT_MASK;
 
                 /* Adding no_motion_sel bit */
-                temp_1 = (no_mot_int_cfg->no_motion_sel & INTAdress::intDataPos:BMI160_NO_MOTION_SEL_BIT_MASK);
+                temp_1 = (currentEvent.mode & INTAdress::intDataPos::BMI160_NO_MOTION_SEL_BIT_MASK);
                 data = (temp | temp_1);
                 data_array[1] = data;
 
                 /* Adding no motion threshold */
-                data_array[0] = no_mot_int_cfg->no_motion_thres;
+                data_array[0] = currentEvent.threshold;
                 reg_addr = INTAdress::interruptAdress::BMI160_INT_MOTION_2_ADDR;
 
                 /* writing data to INT_MOTION 2 and INT_MOTION 3
@@ -387,5 +403,41 @@ StatusType NoMotion::_setDuration(event::des::Descriptor des){
     }
 
     return rslt;
+
+}
+
+StatusType SigMotion::_enableEvent(event::des::Descriptor des ){
+
+    uint8_t data = 0;
+    uint8_t temp = 0;
+
+    /* For significant motion,enable any motion x,any motion y,
+     * any motion z in Int Enable 0 register */
+    StatusType rslt = reg->BMIGetRegs(des.enable.reg, &data, 1);
+    if (rslt == BMI160_OK)
+    {
+       
+            temp = data & ~BMI160_SIG_MOTION_INT_EN_MASK;
+            data = temp | (7 & BMI160_SIG_MOTION_INT_EN_MASK);
+
+            /* sig-motion feature selected*/
+            dev->any_sig_sel = BMI160_SIG_MOTION_ENABLED;
+        }
+        else
+        {
+            data = data & ~BMI160_SIG_MOTION_INT_EN_MASK;
+
+            /* neither any-motion feature nor sig-motion selected */
+            dev->any_sig_sel = BMI160_BOTH_ANY_SIG_MOTION_DISABLED;
+        }
+
+        /* write data to Int Enable 0 register */
+        rslt = bmi160_set_regs(BMI160_INT_ENABLE_0_ADDR, &data, 1, dev);
+    }
+
+    return rslt;
+}
+
+StatusType SigMotion::_setDuration(event::des::Descriptor des){
 
 }

@@ -43,7 +43,7 @@ namespace event {
     enum class SigProof : uint8_t { S0_25, S0_5, S1, S2 };
 
     struct SigMotion {                        // shares the any-motion output
-        double   threshold_mg = 200;
+        double   thresholdMG = 200;
         SigSkip  skip  = SigSkip::S1_5;
         SigProof proof = SigProof::S0_25;
     };
@@ -55,6 +55,7 @@ namespace event {
     struct NoMotion   { 
         uint8_t threshold; 
         uint8_t duration = 1;
+        uint8_t mode = 0; // 0 is slow motion, 1 is no motion
         bool x= true, y= true, z= true;
     };
 

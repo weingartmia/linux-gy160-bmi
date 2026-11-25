@@ -1002,7 +1002,10 @@ namespace INTAdress{
     constexpr PinMasks kInt2{BMI160_INT2_OUTPUT_EN_MASK, BMI160_INT2_OUTPUT_MODE_MASK,
                          BMI160_INT2_OUTPUT_TYPE_MASK, BMI160_INT2_EDGE_CTRL_MASK};
 
-   
+    auto apply = [&](uint8_t r, uint8_t mask, bool on) {
+        uint8_t& b = d[r -INTAdress::interruptAdress::BMI160_INT_MAP_0_ADDR];
+        b = on ? (b | mask) : (b & ~mask);
+    };
 
 
 }

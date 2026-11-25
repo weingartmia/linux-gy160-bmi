@@ -68,7 +68,8 @@ class IntEvent{
         IntEvent(Register* reg, Route* route, event::INTPinConfig* intPinConfig);
 
         // assembling interruput setting
-        StatusType configureInt(Interrupt event,INTPin pin);
+        StatusType configureInt(Interrupt event,Route route);
+        StatusType configureDataReady(INTPin pin );
         
     private:
         Register* reg;
@@ -78,8 +79,8 @@ class IntEvent{
         //  ---Configuting pins--
 
         // helpers for bit manipulation
-        uint8_t allBits(const INTAdress::PinMasks& m);
-        uint8_t pinBits(const INTAdress::PinMasks& m, const event::INTPinConfig& c);
+        uint8_t _allBits(const INTAdress::PinMasks& m);
+        uint8_t _pinBits(const INTAdress::PinMasks& m, const event::INTPinConfig& c);
 
         StatusType _configIntOut();
         StatusType _configLatch();
@@ -87,10 +88,15 @@ class IntEvent{
 
         StatusType _disablePin();
       
-        
-  
+    
+};
 
-  
+class IntSettingHandler{
+    public:
+        bool control();
+    private:
+
+
 };
 
 class Interrupt{ // abstract class for all interrputs
@@ -110,7 +116,7 @@ class Interrupt{ // abstract class for all interrputs
 
         virtual event::des::Descriptor _describe(INTPin pin );
 
-        StatusType _mapFeatureInterrupt(const event::EventMap& m, Route route); 
+        StatusType _mapFeatureInterrupt(const event::des::Descriptor m, Route route); 
 
 
         Register * reg;
@@ -120,14 +126,15 @@ class Interrupt{ // abstract class for all interrputs
 
 class DataReady:public Interrupt{
     public:
-        // uint8_t mask;
-        // uint8_t adress;
+        StatusType configureInt(INTPin pin);
        
         StatusType _disableEvent() override;
         StatusType _setDuration(event::des::Descriptor des) override =0;
         StatusType _setSource(event::des::Descriptor des) override =0;
 
         event::des::Descriptor _describe(INTPin pin) override;
+    private:
+        StatusType _mapHardwareInterrupt();
 
 
 };
@@ -152,6 +159,7 @@ class NoMotion: public Interrupt{
 class SigMotion:public Interrupt{
 
     public:
+        StatusType _enableEvent(event::des::Descriptor des) override;
         StatusType _disableEvent() override;
         StatusType _setDuration(event::des::Descriptor des) override;
        
