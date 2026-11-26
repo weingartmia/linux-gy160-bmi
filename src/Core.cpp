@@ -126,76 +126,28 @@ void Register::delay(uint32_t ms){
     usleep(mx*1000);
 }
 
-// ---------Setting pins configuration ----------
+//------- INT provider ---------
 
-
-StatusType IntEvent:: _configIntOut(){// set pin behaviour
-    StatusType rslt;
-    uint8_t temp = 0;
-    uint8_t data = 0;
-
-    /* Configuration of output interrupt signals on pins INT1 and INT2 are
-     * done in BMI160_INT_OUT_CTRL_ADDR register*/
-    rslt = reg->BMIGetRegs(INTAdress::interruptAdress::BMI160_INT_OUT_CTRL_ADDR, &data, 1);
-    if (rslt != BMI160_OK)
-    return rslt;
-    
-    if (*_route == Route::Int1 || *_route == Route::Both){
-        data = static_cast<uint8_t>((data & ~_allBits(INTAdress::kInt1)) | _pinBits(INTAdress::kInt1, *_intConfig));
-
-    }
-        if (*_route== Route::Both||* _route==Route::Int2){
-        data = static_cast<uint8_t>((data & ~_allBits(INTAdress::kInt2)) | _pinBits(INTAdress::kInt2, *_intConfig));
-    }
-
-    rslt = reg->BMIGetRegs(INTAdress::interruptAdress::BMI160_INT_OUT_CTRL_ADDR, &data, 1);
-    return rslt;
-
+void IntMediator::setContext(){
+    if (this->_handler == nullptr) _handler = new IntSettingHandler();
+    if (this->_pins== nullptr) _pins = new INTPinConfiguration();
 }
 
-uint8_t IntEvent::  _allBits(const INTAdress::PinMasks& m) 
-{ 
-    return m.out_en | m.mode | m.type | m.edge; 
+IntSettingHandler * IntMediator::getHandler (){
+    return this->_handler;
 }
 
-uint8_t IntEvent:: _pinBits(const INTAdress::PinMasks& m, const event::INTPinConfig& c) { // aply settings to pin 
-    uint8_t bits = m.out_en;                                  // an interrupt pin is always an output
-    if (c.drive    == Drive::OpenDrain)     bits |= m.mode;
-    if (c.polarity == Polarity::ActiveHigh) bits |= m.type;
-    if (c.trigger  == Trigger::Edge)        bits |= m.edge;
-    return bits;
+INTPinConfiguration * IntMediator::getPins(){
+    return this->_pins;
 }
 
 
 
-
-StatusType IntEvent::_configLatch(){// setting how long an interrupt stays asserted
-    uint8_t data = 0;
-    StatusType rslt = reg->BMIGetRegs(INTAdress::interruptAdress::BMI160_INT_LATCH_ADDR, &data, 1);
-    if (rslt != BMI160_OK) return rslt;
-
-    data = static_cast<uint8_t>((data & ~INTAdress::latch::BMI160_INT_LATCH_MASK)
-    | (static_cast<uint8_t>(_intConfig->latch) & INTAdress::latch::BMI160_INT_LATCH_MASK));
-
-    return reg->BMISetRegs(INTAdress::interruptAdress::BMI160_INT_LATCH_ADDR, &data, 1);
-}
-
-StatusType IntEvent::_setIntSignal(){
-
-    StatusType rslt = _configIntOut();
-    if (rslt != BMI160_OK)
-    return rslt;
-
-    rslt = _configLatch();
-
-    return rslt;
-
-}
 //  ------Shared API for each interrupt--------
 
-StatusType IntEvent::configureInt(Interrupt event,INTPin pin ){
+StatusType IntEvent::configureInt(Interrupt event,Route route ){
 
-    return event.configureInt(pin);
+    return event.configureInt(route);
 
 }
 
@@ -203,6 +155,8 @@ StatusType IntEvent::configureDataReady(INTPin pin){
 
 
 }
+
+
 
 StatusType Interrupt :: _mapFeatureInterrupt(const event::des::Descriptor m, Route route ){
     
@@ -214,8 +168,8 @@ StatusType Interrupt :: _mapFeatureInterrupt(const event::des::Descriptor m, Rou
     if (rslt != BMI160_OK)
         return rslt;
 
-    INTAdress::apply(m.enable.reg, m.mask1, isINT1);  // clears the bit when the event is not routed there
-    INTAdress::apply(m.reg2, m.mask2, isINT2);
+    INTAdress::apply(m.map1.reg, m.map1.mask, isINT1);  // clears the bit when the event is not routed there
+    INTAdress::apply(m.map2.reg, m.map2.mask, isINT2);
 
     rslt=reg->BMISetRegs(INTAdress::interruptAdress::BMI160_INT_MAP_0_ADDR, d, 3);
     return rslt;
@@ -226,7 +180,7 @@ StatusType Interrupt :: _mapFeatureInterrupt(const event::des::Descriptor m, Rou
 
 StatusType Interrupt::configureInt(Route route){ // default configuration for interrupt
     namespace d = event::des;
-    const d::Descriptor des = this->_describe(pin);
+    const d::Descriptor des = this->_describe(route);
     StatusType rslt =this->_enableEvent(des);
     if (rslt != BMI160_OK) return rslt;
     rslt=this->_mapFeatureInterrupt(des,route);
@@ -283,7 +237,18 @@ StatusType Interrupt::_setDuration(event::des::Descriptor){
 }
  // ------Descripiting each interrupt ---------
 
-event::des::Descriptor NoMotion::_describe(INTPin pin ){
+event::des::Descriptor DataReady ::_describe(Route route){
+    return {
+        {INTAdress::interruptAdress::BMI160_INT_ENABLE_1_ADDR, INTAdress::enable::intEn1::BMI160_DATA_RDY_INT_EN_MASK},
+        {INTAdress::interruptAdress::BMI160_INT_MAP_1_ADDR, INTAdress::mask::BMI160_INT1_DATA_READY_MASK},
+        {INTAdress::interruptAdress::BMI160_INT_MAP_1_ADDR, INTAdress::mask::BMI160_INT2_DATA_READY_MASK},
+        INTAdress::pos::dataReadyEnable
+    
+    };
+
+}
+
+event::des::Descriptor NoMotion::_describe(Route route  ){
     event::des::RegBit mask1 ={INTAdress::interruptAdress::BMI160_INT_MAP_0_ADDR,INTAdress::mask::BMI160_INT1_NO_MOTION_MASK};
     event::des::RegBit mask2 ={INTAdress::interruptAdress::BMI160_INT_MAP_2_ADDR,INTAdress::mask::BMI160_INT2_NO_MOTION_MASK};
 
@@ -292,7 +257,8 @@ event::des::Descriptor NoMotion::_describe(INTPin pin ){
             | (this->currentEvent.z ? INTAdress::enable::dim::BMI160_Z_INT_EN_MASK : 0);
 
     return {{INTAdress::interruptAdress::BMI160_INT_ENABLE_2_ADDR, axes},
-             (pin == INTPin::Int1 ? mask1:mask2),
+            mask1,
+            mask2,
             INTAdress::intDataReg::BMI160_MOTION_SRC_INT_MASK,
             INTAdress::pos::noDataEnable,
             INTAdress::pos::motionsSource
@@ -300,12 +266,12 @@ event::des::Descriptor NoMotion::_describe(INTPin pin ){
         };
 }
 
-event::des::Descriptor SigMotion::_describe(INTPin pin){
+event::des::Descriptor SigMotion::_describe(Route route){
 
 
 }
 
-event::des::Descriptor AnyMotion::_describe(INTPin pin){
+event::des::Descriptor AnyMotion::_describe(Route route){
 
     event::des::RegBit mask1 ={INTAdress::interruptAdress::BMI160_INT_MAP_0_ADDR,INTAdress::mask::BMI160_INT1_NO_MOTION_MASK};
     event::des::RegBit mask2 ={INTAdress::interruptAdress::BMI160_INT_MAP_2_ADDR,INTAdress::mask::BMI160_INT2_NO_MOTION_MASK};
@@ -315,7 +281,8 @@ event::des::Descriptor AnyMotion::_describe(INTPin pin){
             | (this->currentEvent.z ? INTAdress::enable::dim::BMI160_Z_INT_EN_MASK : 0);
 
     return {{INTAdress::interruptAdress::BMI160_INT_ENABLE_2_ADDR, axes},
-             (pin == INTPin::Int1 ? mask1:mask2),
+            mask1,
+            mask2,
             INTAdress::intDataReg::BMI160_MOTION_SRC_INT_MASK,
             INTAdress::pos::noDataEnable,
             INTAdress::pos::motionsSource
@@ -327,16 +294,54 @@ event::des::Descriptor AnyMotion::_describe(INTPin pin){
 //  ------- Setting functions for specific events ---------
 
 
-StatusType DataReady::configureInt(INTPin pin){
+StatusType DataReady::configureInt(Route route){
     namespace d= event::des;
 
-    d::Descriptor des = this->_describe(pin);
+    d::Descriptor des = this->_describe(route);
     StatusType rslt = this->_enableEvent(des);
+
     if (rslt != BMI160_OK) return rslt;
+    rslt = mediator.getPins()->setIntSignal();
+    if (rslt != BMI160_OK) return rslt;
+    rslt = _mapHardwareInterrupt(des, route);
+
+    return rslt;
 
 }
 
-StatusType DataReady::_mapHardwareInterrupt(){
+StatusType DataReady::_mapHardwareInterrupt(event::des::Descriptor des, Route route){
+   
+    uint8_t data = 0;
+    uint8_t temp = 0;
+
+    StatusType rslt = reg->BMIGetRegs(des.map1.reg, &data, 1);
+    if (rslt == BMI160_OK)
+    {
+        temp = data & ~des.map2.mask;
+        temp = temp & ~des.map1.mask;
+        switch (route)
+        {
+            case Route::None:
+                data = temp;
+                break;
+            case Route::Int1:
+                data = temp | des.map1.mask;
+                break;
+            case Route::Int2:
+                data = temp | des.map2.mask;
+                break;
+            case Route::Both:
+                data = temp | des.map2.mask;
+                data = data | des.map1.mask;
+                break;
+            default:
+                return BMI160_E_OUT_OF_RANGE;
+        }
+        rslt = reg->BMISetRegs(des.map1.reg, &data, 1);
+        
+    }
+
+    return rslt;
 
 }
 
@@ -433,11 +438,73 @@ StatusType SigMotion::_enableEvent(event::des::Descriptor des ){
 
         /* write data to Int Enable 0 register */
         rslt = bmi160_set_regs(BMI160_INT_ENABLE_0_ADDR, &data, 1, dev);
-    }
+    
 
     return rslt;
 }
 
 StatusType SigMotion::_setDuration(event::des::Descriptor des){
+
+}
+
+//-------Pin Setting for Interrupts --------
+
+StatusType INTPinConfiguration:: _configIntOut(Route route){// set pin behaviour
+  
+    uint8_t temp = 0;
+    uint8_t data = 0;
+
+    /* Configuration of output interrupt signals on pins INT1 and INT2 are
+     * done in BMI160_INT_OUT_CTRL_ADDR register*/
+   StatusType rslt = reg->BMIGetRegs(INTAdress::interruptAdress::BMI160_INT_OUT_CTRL_ADDR, &data, 1);
+    if (rslt != BMI160_OK)
+    return rslt;
+    
+    if (route == Route::Int1 || route == Route::Both){
+        data = static_cast<uint8_t>((data & ~_allBits(INTAdress::kInt1)) | _pinBits(INTAdress::kInt1, *_intConfig));
+
+    }
+        if (route== Route::Both||route==Route::Int2){
+        data = static_cast<uint8_t>((data & ~_allBits(INTAdress::kInt2)) | _pinBits(INTAdress::kInt2, *_intConfig));
+    }
+
+    rslt = reg->BMIGetRegs(INTAdress::interruptAdress::BMI160_INT_OUT_CTRL_ADDR, &data, 1);
+    return rslt;
+
+}
+
+uint8_t INTPinConfiguration::  _allBits(const INTAdress::PinMasks& m) 
+{ 
+    return m.out_en | m.mode | m.type | m.edge; 
+}
+
+uint8_t INTPinConfiguration:: _pinBits(const INTAdress::PinMasks& m, const event::INTPinConfig& c) { // aply settings to pin 
+    uint8_t bits = m.out_en;                                  // an interrupt pin is always an output
+    if (c.drive    == Drive::OpenDrain)     bits |= m.mode;
+    if (c.polarity == Polarity::ActiveHigh) bits |= m.type;
+    if (c.trigger  == Trigger::Edge)        bits |= m.edge;
+    return bits;
+}
+
+StatusType INTPinConfiguration::_configLatch(){// setting how long an interrupt stays asserted
+    uint8_t data = 0;
+    StatusType rslt = reg->BMIGetRegs(INTAdress::interruptAdress::BMI160_INT_LATCH_ADDR, &data, 1);
+    if (rslt != BMI160_OK) return rslt;
+
+    data = static_cast<uint8_t>((data & ~INTAdress::latch::BMI160_INT_LATCH_MASK)
+    | (static_cast<uint8_t>(_intConfig->latch) & INTAdress::latch::BMI160_INT_LATCH_MASK));
+
+    return reg->BMISetRegs(INTAdress::interruptAdress::BMI160_INT_LATCH_ADDR, &data, 1);
+}
+
+StatusType INTPinConfiguration::setIntSignal(){
+
+    StatusType rslt = _configIntOut();
+    if (rslt != BMI160_OK)
+    return rslt;
+
+    rslt = _configLatch();
+
+    return rslt;
 
 }

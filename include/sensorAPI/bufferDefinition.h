@@ -991,6 +991,9 @@ namespace INTAdress{
     namespace pos{
         constexpr uint8_t noDataEnable = 0;
         constexpr uint8_t motionsSource = 7;
+
+        constexpr uint8_t dataReadyEnable =4;
+        constexpr uint8_t stepDetectEnable =3;
     }
 
 

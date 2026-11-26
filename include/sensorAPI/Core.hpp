@@ -51,7 +51,6 @@ class SPIBus{
 
 class FIFOHandling{
 
-
     public:
         FIFOHandling(Register* reg);
         int8_t getFIFOData();
@@ -62,39 +61,56 @@ class FIFOHandling{
 };
 
 
-class IntEvent{ 
+class IntEvent{  // interface for assembling interrupts
 
     public:
         IntEvent(Register* reg, Route* route, event::INTPinConfig* intPinConfig);
 
-        // assembling interruput setting
+        
         StatusType configureInt(Interrupt event,Route route);
         StatusType configureDataReady(INTPin pin );
-        
-    private:
-        Register* reg;
-        Route* _route;
-        event::INTPinConfig* _intConfig;
-
-        //  ---Configuting pins--
-
-        // helpers for bit manipulation
-        uint8_t _allBits(const INTAdress::PinMasks& m);
-        uint8_t _pinBits(const INTAdress::PinMasks& m, const event::INTPinConfig& c);
-
-        StatusType _configIntOut();
-        StatusType _configLatch();
-        StatusType _setIntSignal();
-
-        StatusType _disablePin();
-      
+ 
     
 };
 
-class IntSettingHandler{
+class IntMediator{
+    public:
+        void setContext();
+        IntSettingHandler* getHandler();
+        INTPinConfiguration * getPins();
+
+    private:
+       IntSettingHandler* _handler = nullptr;
+       INTPinConfiguration * _pins = nullptr;
+
+};
+
+class IntSettingHandler{ // class for checking availibity binding between interrupts
     public:
         bool control();
     private:
+
+};
+
+class StatusReader{
+
+};
+
+class INTPinConfiguration{ // class for configuring pins
+
+    public:
+        StatusType setIntSignal();
+    private :
+          
+        uint8_t _allBits(const INTAdress::PinMasks& m);
+        uint8_t _pinBits(const INTAdress::PinMasks& m, const event::INTPinConfig& c);
+
+        StatusType _configIntOut(Route route);
+        StatusType _configLatch();
+       
+
+        event::INTPinConfig* _intConfig;
+        Register* reg;
 
 
 };
@@ -104,7 +120,7 @@ class Interrupt{ // abstract class for all interrputs
         Interrupt(Register* reg);
 
         
-        virtual StatusType configureInt(INTPin pin);
+        virtual StatusType configureInt(Route route);
        
     protected:
     
@@ -114,27 +130,29 @@ class Interrupt{ // abstract class for all interrputs
         virtual StatusType _setDuration(event::des::Descriptor des);
         virtual StatusType _setSource(event::des::Descriptor des);
 
-        virtual event::des::Descriptor _describe(INTPin pin );
+        virtual event::des::Descriptor _describe(Route route );
 
         StatusType _mapFeatureInterrupt(const event::des::Descriptor m, Route route); 
 
 
         Register * reg;
         event::InterruptEvent currentEvent;
+        IntMediator mediator;
+     
 
 };
 
 class DataReady:public Interrupt{
     public:
-        StatusType configureInt(INTPin pin);
+        StatusType configureInt(Route route);
        
         StatusType _disableEvent() override;
         StatusType _setDuration(event::des::Descriptor des) override =0;
         StatusType _setSource(event::des::Descriptor des) override =0;
 
-        event::des::Descriptor _describe(INTPin pin) override;
+        event::des::Descriptor _describe(Route route) override;
     private:
-        StatusType _mapHardwareInterrupt();
+        StatusType _mapHardwareInterrupt(event::des::Descriptor des, Route route);
 
 
 };
@@ -149,7 +167,7 @@ class NoMotion: public Interrupt{
         StatusType _setDuration(event::des::Descriptor des) override;
         
 
-        event::des::Descriptor _describe(INTPin pin) override;
+        event::des::Descriptor _describe(Route route) override;
 
         event::NoMotion currentEvent;
 
@@ -164,7 +182,7 @@ class SigMotion:public Interrupt{
         StatusType _setDuration(event::des::Descriptor des) override;
        
 
-        event::des::Descriptor _describe(INTPin pin) override;
+        event::des::Descriptor _describe(Route route) override;
 
         event::SigMotion currentEvent;
 
@@ -175,7 +193,7 @@ class AnyMotion :public Interrupt{
         StatusType _disableEvent() override;
         StatusType _setDuration(event::des::Descriptor des) override;
      
-        event::des::Descriptor _describe(INTPin pin) override;
+        event::des::Descriptor _describe(Route route) override;
 
         event::AnyMotion currentEvent;
 
@@ -184,11 +202,12 @@ class AnyMotion :public Interrupt{
 
 class StepDetect: public Interrupt{
     public:
+        StatusType configureInt(Route route) override;
         StatusType _disableEvent() override;
         StatusType _setDuration(event::des::Descriptor des) override =0;
         StatusType _setSource(event::des::Descriptor des) override=0;
 
-        event::des::Descriptor _describe(INTPin pin) override;
+        event::des::Descriptor _describe(Route route) override;
 };
 
 class Tap: public Interrupt{
@@ -198,7 +217,7 @@ class Tap: public Interrupt{
         StatusType _setDuration(event::des::Descriptor des) override =0;
     
 
-        event::des::Descriptor _describe(INTPin pin) override;
+        event::des::Descriptor _describe(Route route) override;
 
 };
 class Orient: public Interrupt{
@@ -207,7 +226,7 @@ class Orient: public Interrupt{
         StatusType _setDuration(event::des::Descriptor) override =0;
         StatusType _setSource(event::des::Descriptor) override =0;
 
-        event::des::Descriptor _describe(INTPin pin) override;
+        event::des::Descriptor _describe(Route route) override;
 
 };
 
@@ -218,7 +237,7 @@ class Flat: public Interrupt{
         StatusType _setSource(event::des::Descriptor) override =0;
        
 
-        event::des::Descriptor _describe(INTPin pin) override;
+        event::des::Descriptor _describe(Route route) override;
 
 };
 
@@ -228,7 +247,7 @@ class LowG: public Interrupt{
         StatusType _setDuration(event::des::Descriptor des) override= 0;
        
 
-        event::des::Descriptor _describe(INTPin pin) override;
+        event::des::Descriptor _describe(Route route) override;
 
 };
 
@@ -238,7 +257,16 @@ class HighG : public Interrupt{
         StatusType _setDuration(event::des::Descriptor des) override= 0;
        
 
-        event::des::Descriptor _describe(INTPin pin) override;
+        event::des::Descriptor _describe(Route route) override;
+
+};
+
+class FIFOFull : public Interrupt{
+    
+
+};
+
+class FIFOWatermark: public Interrupt{
 
 };
 
