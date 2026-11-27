@@ -1063,6 +1063,14 @@ enum class Trigger{
 enum class Latch : uint8_t { None = 0x00, Latched = 0x0F };
 
 
+enum class StepModes{
+    Normal,
+    Sensitive,
+    Robust,
+    UserDefine
+
+}
+
 // error handling for bmi160
 enum StatusType{
     BMI160_OK     =                            INT8_C(0),

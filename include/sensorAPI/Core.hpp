@@ -64,12 +64,13 @@ class FIFOHandling{
 class IntEvent{  // interface for assembling interrupts
 
     public:
-        IntEvent(Register* reg, Route* route, event::INTPinConfig* intPinConfig);
+        IntEvent(Register* reg);
 
         
         StatusType configureInt(Interrupt event,Route route);
         StatusType configureDataReady(INTPin pin );
- 
+    private:
+    Register * reg;
     
 };
 
@@ -90,6 +91,7 @@ class IntSettingHandler{ // class for checking availibity binding between interr
         bool control();
     private:
 
+
 };
 
 class StatusReader{
@@ -99,7 +101,7 @@ class StatusReader{
 class INTPinConfiguration{ // class for configuring pins
 
     public:
-        StatusType setIntSignal();
+        StatusType setIntSignal(Route route);
     private :
           
         uint8_t _allBits(const INTAdress::PinMasks& m);
@@ -115,6 +117,29 @@ class INTPinConfiguration{ // class for configuring pins
 
 };
 
+class BaseDescriptor{
+    public:
+        BaseDescriptor(uint8_t enableReg, uint8_t enableMask, event::des::RegBit map1, event::des::RegBit map2,uint8_t enablePos);
+        uint8_t enableReg;
+        uint8_t enableMask;
+        event::des::RegBit map1;
+        event::des::RegBit map2;
+
+        uint8_t enablePos;
+
+};
+
+
+class PositionDescriptor : public BaseDescriptor{
+    public:
+        PositionDescriptor(uint8_t enableReg, uint8_t enableMask, event::des::RegBit map1, event::des::RegBit map2,uint8_t enablePos, uint8_t source, uint8_t sourcePos);
+        uint8_t source;
+        uint8_t sourcePos;
+
+
+
+};
+
 class Interrupt{ // abstract class for all interrputs
     public:
         Interrupt(Register* reg);
@@ -124,35 +149,40 @@ class Interrupt{ // abstract class for all interrputs
        
     protected:
     
-        virtual StatusType _enableEvent(event::des::Descriptor des) ;
+        virtual StatusType _enableEvent(BaseDescriptor * des) ;
         virtual StatusType _disableEvent();
+        virtual uint8_t _maskOperator(BaseDescriptor * des);
 
-        virtual StatusType _setDuration(event::des::Descriptor des);
-        virtual StatusType _setSource(event::des::Descriptor des);
+        virtual StatusType _setDuration( PositionDescriptor * des);
+        virtual StatusType _setSource( PositionDescriptor * des);
 
-        virtual event::des::Descriptor _describe(Route route );
+        virtual StatusType _setMode( BaseDescriptor * des );
 
-        StatusType _mapFeatureInterrupt(const event::des::Descriptor m, Route route); 
+        virtual BaseDescriptor * _describe();
+
+        StatusType _mapFeatureInterrupt( BaseDescriptor * m, Route route); 
 
 
         Register * reg;
         event::InterruptEvent currentEvent;
         IntMediator mediator;
+
      
 
 };
 
 class DataReady:public Interrupt{
     public:
+        DataReady(Register* reg);
         StatusType configureInt(Route route);
        
         StatusType _disableEvent() override;
-        StatusType _setDuration(event::des::Descriptor des) override =0;
-        StatusType _setSource(event::des::Descriptor des) override =0;
+        StatusType _setDuration(PositionDescriptor * des) override =0;
+        StatusType _setSource(PositionDescriptor * des) override =0;
 
-        event::des::Descriptor _describe(Route route) override;
+        BaseDescriptor* _describe() override;
     private:
-        StatusType _mapHardwareInterrupt(event::des::Descriptor des, Route route);
+        StatusType _mapHardwareInterrupt(BaseDescriptor * des, Route route);
 
 
 };
@@ -161,13 +191,15 @@ class DataReady:public Interrupt{
 
 class NoMotion: public Interrupt{
     public:
-
-        StatusType _enableEvent(event::des::Descriptor des) override;
+        NoMotion(Register* reg);
+        StatusType _enableEvent(BaseDescriptor * des) override;
         StatusType _disableEvent() override;
-        StatusType _setDuration(event::des::Descriptor des) override;
+        StatusType _setDuration(PositionDescriptor * des) override;
         
 
-        event::des::Descriptor _describe(Route route) override;
+        BaseDescriptor * _describe() override;
+
+        Register * reg;
 
         event::NoMotion currentEvent;
 
@@ -177,12 +209,14 @@ class NoMotion: public Interrupt{
 class SigMotion:public Interrupt{
 
     public:
-        StatusType _enableEvent(event::des::Descriptor des) override;
+        StatusType _enableEvent(BaseDescriptor * des) override;
         StatusType _disableEvent() override;
-        StatusType _setDuration(event::des::Descriptor des) override;
+        StatusType _setDuration(PositionDescriptor * des) override;
+
+        uint8_t _maskOperator(BaseDescriptor * des ) override;
        
 
-        event::des::Descriptor _describe(Route route) override;
+        BaseDescriptor * _describe() override;
 
         event::SigMotion currentEvent;
 
@@ -191,9 +225,9 @@ class SigMotion:public Interrupt{
 class AnyMotion :public Interrupt{
     public:
         StatusType _disableEvent() override;
-        StatusType _setDuration(event::des::Descriptor des) override;
+        StatusType _setDuration(PositionDescriptor * des) override;
      
-        event::des::Descriptor _describe(Route route) override;
+        BaseDescriptor * _describe() override;
 
         event::AnyMotion currentEvent;
 
@@ -204,60 +238,64 @@ class StepDetect: public Interrupt{
     public:
         StatusType configureInt(Route route) override;
         StatusType _disableEvent() override;
-        StatusType _setDuration(event::des::Descriptor des) override =0;
-        StatusType _setSource(event::des::Descriptor des) override=0;
+        StatusType _setDuration(PositionDescriptor * des) override =0;
+        StatusType _setSource(PositionDescriptor * des) override=0;
 
-        event::des::Descriptor _describe(Route route) override;
+        StatusType _setMode(BaseDescriptor * des) override;
+
+        BaseDescriptor * _describe() override;
+
+        event::StepDetect currentEvent;
 };
 
 class Tap: public Interrupt{
     public:
-        StatusType _enableEvent(event::des::Descriptor) override;
+        StatusType _enableEvent(BaseDescriptor *) override;
         StatusType _disableEvent() override;
-        StatusType _setDuration(event::des::Descriptor des) override =0;
+        StatusType _setDuration(PositionDescriptor * des) override =0;
     
 
-        event::des::Descriptor _describe(Route route) override;
+        BaseDescriptor * _describe() override;
 
 };
 class Orient: public Interrupt{
     public:
         StatusType _disableEvent() override;
-        StatusType _setDuration(event::des::Descriptor) override =0;
-        StatusType _setSource(event::des::Descriptor) override =0;
+        StatusType _setDuration(PositionDescriptor *) override =0;
+        StatusType _setSource(PositionDescriptor *) override =0;
 
-        event::des::Descriptor _describe(Route route) override;
+        BaseDescriptor * _describe() override;
 
 };
 
 class Flat: public Interrupt{
     public:
         StatusType _disableEvent() override;
-        StatusType _setDuration(event::des::Descriptor) override =0;
-        StatusType _setSource(event::des::Descriptor) override =0;
+        StatusType _setDuration(PositionDescriptor *) override =0;
+        StatusType _setSource(PositionDescriptor *) override =0;
        
 
-        event::des::Descriptor _describe(Route route) override;
+        BaseDescriptor * _describe() override;
 
 };
 
 class LowG: public Interrupt{
     public:
         StatusType _disableEvent() override;
-        StatusType _setDuration(event::des::Descriptor des) override= 0;
+        StatusType _setDuration(PositionDescriptor * des) override= 0;
        
 
-        event::des::Descriptor _describe(Route route) override;
+        BaseDescriptor * _describe() override;
 
 };
 
 class HighG : public Interrupt{
  public:
         StatusType _disableEvent() override;
-        StatusType _setDuration(event::des::Descriptor des) override= 0;
+        StatusType _setDuration(PositionDescriptor * des) override= 0;
        
 
-        event::des::Descriptor _describe(Route route) override;
+        BaseDescriptor * _describe() override;
 
 };
 

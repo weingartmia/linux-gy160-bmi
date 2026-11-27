@@ -104,7 +104,7 @@ namespace event {
         uint16_t stepDetectorEn = 1;
         uint16_t minThreshold = 2;
         uint16_t steptime_min = 3;
-        uint16_t step_detector_mode = 2;
+        StepModes mode = StepModes::Normal;
         uint16_t step_min_buf = 3;
     };
 
