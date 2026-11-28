@@ -933,7 +933,7 @@ namespace INTAdress{
             constexpr uint8_t BMI160_Z_INT_EN_MASK           = 0x04;
 
             
-            constexpr uint8_t NO_MOTION_AXES_MASK =
+            constexpr uint8_t MOTIONS_AXES_MASK =
             BMI160_NO_MOTION_X_INT_EN_MASK |
             BMI160_NO_MOTION_Y_INT_EN_MASK |
             BMI160_NO_MOTION_Z_INT_EN_MASK; 
@@ -994,6 +994,9 @@ namespace INTAdress{
 
         constexpr uint8_t dataReadyEnable =4;
         constexpr uint8_t stepDetectEnable =3;
+        constexpr uint8_t doubleTapEnable =4;
+        constexpr uint8_t singleTapEnable =5;
+        constexpr uint8_t tapSource =3;
     }
 
 
@@ -1005,13 +1008,26 @@ namespace INTAdress{
     constexpr PinMasks kInt2{BMI160_INT2_OUTPUT_EN_MASK, BMI160_INT2_OUTPUT_MODE_MASK,
                          BMI160_INT2_OUTPUT_TYPE_MASK, BMI160_INT2_EDGE_CTRL_MASK};
 
-    auto apply = [&](uint8_t r, uint8_t mask, bool on) {
+ 
+
+
+}
+
+namespace helper{
+    constexpr auto apply = [&](uint8_t r, uint8_t mask, bool on, uint8_t d[3]) {
         uint8_t& b = d[r -INTAdress::interruptAdress::BMI160_INT_MAP_0_ADDR];
         b = on ? (b | mask) : (b & ~mask);
     };
 
+    constexpr uint8_t setField(uint8_t data, uint8_t mask, uint8_t pos, uint8_t value)
+    {
+        return static_cast<uint8_t>((data & ~mask) | ((value << pos) & mask));
+    }
+
 
 }
+
+
 // enum BMI160IntTypes {
 //     /*! Slope/Any-motion interrupt */
 //     BMI160_ACC_ANY_MOTION_INT,

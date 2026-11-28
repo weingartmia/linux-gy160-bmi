@@ -39,22 +39,24 @@ struct SensorData{
 namespace event {
     struct DataReady {};
 
-    enum class SigSkip  : uint8_t { S1_5, S3, S6, S12 };
-    enum class SigProof : uint8_t { S0_25, S0_5, S1, S2 };
+    enum SigSkip  : uint8_t { S1_5, S3, S6, S12 };
+    enum SigProof : uint8_t { S0_25, S0_5, S1, S2 };
 
     struct SigMotion {                        // shares the any-motion output
         double   thresholdMG = 200;
-        SigSkip  skip  = SigSkip::S1_5;
-        SigProof proof = SigProof::S0_25;
+        
+        SigSkip  skip  = S3;
+        SigProof proof = S0_25;
     };
     struct AnyMotion  { 
+        uint8_t duration = 2;
         uint8_t thresholdMG =100; 
         uint8_t samples= 2; 
         bool x= true, y= true, z= true;
     };
     struct NoMotion   { 
         uint8_t threshold; 
-        uint8_t duration = 1;
+        uint8_t duration = 6;
         uint8_t mode = 0; // 0 is slow motion, 1 is no motion
         bool x= true, y= true, z= true;
     };
@@ -144,59 +146,81 @@ namespace event {
     //         ? EventMap{INTAdress::interruptAdress::BMI160_INT_MAP_0_ADDR, INTAdress::mask::BMI160_INT1_DOUBLE_TAP_MASK,INTAdress::interruptAdress::BMI160_INT_MAP_2_ADDR, INTAdress::mask::BMI160_INT2_DOUBLE_TAP_MASK}
     //         : EventMap{INTAdress::interruptAdress::BMI160_INT_MAP_0_ADDR, INTAdress::mask::BMI160_INT1_SINGLE_TAP_MASK, INTAdress::interruptAdress::BMI160_INT_MAP_2_ADDR, INTAdress::mask::BMI160_INT2_SINGLE_TAP_MASK};
     // }
-
-    namespace des{
-
-        struct RegBit{
-            uint8_t reg;
-            uint8_t mask;
-        };
-        struct Descriptor{
-            RegBit enable;
-            RegBit map1;
-            RegBit map2;
-            uint8_t source;
-          
-
-            uint8_t enablePos;
-            uint8_t sourcePos;
-
-        };
-
     
 
+  
         // description for dataready interrupt event
-        inline Descriptor describe(const DataReady&) {
-            return {{INTAdress::interruptAdress::BMI160_INT_ENABLE_1_ADDR, INTAdress::enable::intEn1::BMI160_DATA_RDY_INT_EN_MASK},
-            {INTAdress::interruptAdress::BMI160_INT_MAP_1_ADDR, INTAdress::mask::BMI160_INT1_DATA_READY_MASK},
-            {INTAdress::interruptAdress::BMI160_INT_MAP_1_ADDR, INTAdress::mask::BMI160_INT2_DATA_READY_MASK}};
-        }
+        // inline Descriptor describe(const DataReady&) {
+        //     return {{INTAdress::interruptAdress::BMI160_INT_ENABLE_1_ADDR, INTAdress::enable::intEn1::BMI160_DATA_RDY_INT_EN_MASK},
+        //     {INTAdress::interruptAdress::BMI160_INT_MAP_1_ADDR, INTAdress::mask::BMI160_INT1_DATA_READY_MASK},
+        //     {INTAdress::interruptAdress::BMI160_INT_MAP_1_ADDR, INTAdress::mask::BMI160_INT2_DATA_READY_MASK}};
+        // }
 
-        // description for no motion, any motion, sig motion since they are sharing same configuration
-        inline Descriptor describe(const NoMotion& e) {
-            const uint8_t axes = (e.x ? INTAdress::enable::intEn2::BMI160_NO_MOTION_X_INT_EN_MASK : 0)
-                       | (e.y ? INTAdress::enable::intEn2::BMI160_NO_MOTION_Y_INT_EN_MASK : 0)
-                       | (e.z ? INTAdress::enable::intEn2::BMI160_NO_MOTION_Z_INT_EN_MASK : 0);
-             return {{INTAdress::interruptAdress::BMI160_INT_ENABLE_2_ADDR, axes},
-                {INTAdress::interruptAdress::BMI160_INT_MAP_0_ADDR,INTAdress::mask::BMI160_INT1_NO_MOTION_MASK},
-                {INTAdress::interruptAdress::BMI160_INT_MAP_2_ADDR,INTAdress::mask::BMI160_INT2_NO_MOTION_MASK}};
-        }
-        // description for step detect
-        inline Descriptor describe(const StepDetect&) {
-            return {{INTAdress::interruptAdress::BMI160_INT_ENABLE_2_ADDR, INTAdress::enable::intEn2::BMI160_STEP_DETECT_INT_EN_MASK},
-            {INTAdress::interruptAdress::BMI160_INT_MAP_0_ADDR, INTAdress::mask::BMI160_INT1_LOW_STEP_DETECT_MASK},
-            {INTAdress::interruptAdress::BMI160_INT_MAP_2_ADDR, INTAdress::mask::BMI160_INT2_LOW_STEP_DETECT_MASK}};
-        }
+        // // description for no motion, any motion, sig motion since they are sharing same configuration
+        // inline Descriptor describe(const NoMotion& e) {
+        //     const uint8_t axes = (e.x ? INTAdress::enable::intEn2::BMI160_NO_MOTION_X_INT_EN_MASK : 0)
+        //                | (e.y ? INTAdress::enable::intEn2::BMI160_NO_MOTION_Y_INT_EN_MASK : 0)
+        //                | (e.z ? INTAdress::enable::intEn2::BMI160_NO_MOTION_Z_INT_EN_MASK : 0);
+        //      return {{INTAdress::interruptAdress::BMI160_INT_ENABLE_2_ADDR, axes},
+        //         {INTAdress::interruptAdress::BMI160_INT_MAP_0_ADDR,INTAdress::mask::BMI160_INT1_NO_MOTION_MASK},
+        //         {INTAdress::interruptAdress::BMI160_INT_MAP_2_ADDR,INTAdress::mask::BMI160_INT2_NO_MOTION_MASK}};
+        // }
+        // // description for step detect
+        // inline Descriptor describe(const StepDetect&) {
+        //     return {{INTAdress::interruptAdress::BMI160_INT_ENABLE_2_ADDR, INTAdress::enable::intEn2::BMI160_STEP_DETECT_INT_EN_MASK},
+        //     {INTAdress::interruptAdress::BMI160_INT_MAP_0_ADDR, INTAdress::mask::BMI160_INT1_LOW_STEP_DETECT_MASK},
+        //     {INTAdress::interruptAdress::BMI160_INT_MAP_2_ADDR, INTAdress::mask::BMI160_INT2_LOW_STEP_DETECT_MASK}};
+        // }
 
 
 
+    
+}
+
+namespace h{
+
+    enum BindingStatus{
+        OK,
+        RARE_STANDART_CONFLICT,
+        ALREADY_USED,
+        MOTIONS_CONFLICT
+
+    };
+
+    enum class Type {
+        rare,
+        standart
+    };
+
+    struct IntInfo{
+        Route route;
+        Events specificEvent;
+        Type type;
+
+
+    };
+
+    enum class Events{
+        DataReady,
+        NoMotion,
+        SigMotion,
+        AnyMotion,
+        Tap,
+        Orientation,
+        Flat,
+        HighG,
+        LowG,
+        StepDetect
     }
 }
 
 
 enum class Route { None, Int1, Int2, Both };
 
-
+struct RegBit{
+            uint8_t reg;
+            uint8_t mask;
+        };
 
 struct FIFOInfo{
     uint8_t *data;

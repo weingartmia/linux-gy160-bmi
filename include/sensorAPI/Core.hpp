@@ -3,10 +3,13 @@
 #include "include/sensorAPI/SettingDefinition.h"
 #include "include/sensorAPI/bufferDefinition.h"
 #include <functional>
+#include <algorithm> 
+#include <algorithm>
 
 class Register{
     public:
-        Register(Setting* setting);
+        static void makeInstance(Setting* setting);
+        static Register* getInstance();
 
 
         StatusType BMISetRegs(uint8_t reg_addr, uint8_t *data, uint16_t len);
@@ -25,9 +28,11 @@ class Register{
         StatusType write(uint8_t dev_addr, uint8_t reg_addr, uint8_t *read_data, uint16_t len);
 
         void delay(uint32_t ms);
-
+    protected:
+        Register(Setting* setting);
    
     private:
+        static Register* _instance;
         Setting * _setting;
 
 
@@ -52,7 +57,7 @@ class SPIBus{
 class FIFOHandling{
 
     public:
-        FIFOHandling(Register* reg);
+        FIFOHandling();
         int8_t getFIFOData();
     private:
         Register* reg;
@@ -64,19 +69,20 @@ class FIFOHandling{
 class IntEvent{  // interface for assembling interrupts
 
     public:
-        IntEvent(Register* reg);
+        IntEvent();
 
         
         StatusType configureInt(Interrupt event,Route route);
         StatusType configureDataReady(INTPin pin );
     private:
-    Register * reg;
+        Register * reg;
     
 };
 
-class IntMediator{
+class IntMediator{ // common class for providing helpers
     public:
         void setContext();
+        ~IntMediator();
         IntSettingHandler* getHandler();
         INTPinConfiguration * getPins();
 
@@ -88,9 +94,14 @@ class IntMediator{
 
 class IntSettingHandler{ // class for checking availibity binding between interrupts
     public:
-        bool control();
+        h::BindingStatus control(h::IntInfo*info);
     private:
+       
+        bool _checkRouting(h::IntInfo info, h::IntInfo *newInfo);
+        bool _checkMotions(h::IntInfo info, h::IntInfo *newInfo);
+        
 
+        std::vector<h::IntInfo> _info;
 
 };
 
@@ -119,11 +130,11 @@ class INTPinConfiguration{ // class for configuring pins
 
 class BaseDescriptor{
     public:
-        BaseDescriptor(uint8_t enableReg, uint8_t enableMask, event::des::RegBit map1, event::des::RegBit map2,uint8_t enablePos);
+        BaseDescriptor(uint8_t enableReg, uint8_t enableMask, RegBit map1, RegBit map2,uint8_t enablePos);
         uint8_t enableReg;
         uint8_t enableMask;
-        event::des::RegBit map1;
-        event::des::RegBit map2;
+        RegBit map1;
+        RegBit map2;
 
         uint8_t enablePos;
 
@@ -132,7 +143,7 @@ class BaseDescriptor{
 
 class PositionDescriptor : public BaseDescriptor{
     public:
-        PositionDescriptor(uint8_t enableReg, uint8_t enableMask, event::des::RegBit map1, event::des::RegBit map2,uint8_t enablePos, uint8_t source, uint8_t sourcePos);
+        PositionDescriptor(uint8_t enableReg, uint8_t enableMask, RegBit map1, RegBit map2,uint8_t enablePos, uint8_t source, uint8_t sourcePos);
         uint8_t source;
         uint8_t sourcePos;
 
@@ -142,7 +153,7 @@ class PositionDescriptor : public BaseDescriptor{
 
 class Interrupt{ // abstract class for all interrputs
     public:
-        Interrupt(Register* reg);
+        Interrupt();
 
         
         virtual StatusType configureInt(Route route);
@@ -153,14 +164,10 @@ class Interrupt{ // abstract class for all interrputs
         virtual StatusType _disableEvent();
         virtual uint8_t _maskOperator(BaseDescriptor * des);
 
-        virtual StatusType _setDuration( PositionDescriptor * des);
-        virtual StatusType _setSource( PositionDescriptor * des);
-
-        virtual StatusType _setMode( BaseDescriptor * des );
-
         virtual BaseDescriptor * _describe();
 
         StatusType _mapFeatureInterrupt( BaseDescriptor * m, Route route); 
+        
 
 
         Register * reg;
@@ -171,42 +178,58 @@ class Interrupt{ // abstract class for all interrputs
 
 };
 
-class DataReady:public Interrupt{
-    public:
-        DataReady(Register* reg);
-        StatusType configureInt(Route route);
-       
-        StatusType _disableEvent() override;
-        StatusType _setDuration(PositionDescriptor * des) override =0;
-        StatusType _setSource(PositionDescriptor * des) override =0;
 
-        BaseDescriptor* _describe() override;
-    private:
+class SystemInterrupt:public Interrupt{
+
+    protected:
         StatusType _mapHardwareInterrupt(BaseDescriptor * des, Route route);
+
+};
+
+class PosInterrupt:public Interrupt{
+    public:
+        StatusType configureInt(Route route) override;
+        StatusType _enableEvent(BaseDescriptor * des) override;
+    protected:
+       
+        virtual StatusType _setDuration( PositionDescriptor * des);
+        virtual StatusType _setSource( PositionDescriptor * des);
+};
+
+class ModeInterrupt:public Interrupt{
+    protected:
+        virtual StatusType _setMode( BaseDescriptor * des );
 
 
 };
 
-
-
-class NoMotion: public Interrupt{
+class DataReady:public SystemInterrupt{
     public:
-        NoMotion(Register* reg);
-        StatusType _enableEvent(BaseDescriptor * des) override;
+        DataReady();
+        StatusType configureInt(Route route);
+       
+        StatusType _disableEvent() override;
+        BaseDescriptor* _describe() override;
+   
+    
+};
+
+class NoMotion: public PosInterrupt{
+    public:
+        NoMotion();
+       
         StatusType _disableEvent() override;
         StatusType _setDuration(PositionDescriptor * des) override;
         
 
         BaseDescriptor * _describe() override;
 
-        Register * reg;
-
         event::NoMotion currentEvent;
 
 };
 
 
-class SigMotion:public Interrupt{
+class SigMotion:public PosInterrupt{
 
     public:
         StatusType _enableEvent(BaseDescriptor * des) override;
@@ -222,7 +245,7 @@ class SigMotion:public Interrupt{
 
 };
 
-class AnyMotion :public Interrupt{
+class AnyMotion :public PosInterrupt{
     public:
         StatusType _disableEvent() override;
         StatusType _setDuration(PositionDescriptor * des) override;
@@ -234,12 +257,10 @@ class AnyMotion :public Interrupt{
 
 };
 
-class StepDetect: public Interrupt{
+class StepDetect: public ModeInterrupt{
     public:
         StatusType configureInt(Route route) override;
         StatusType _disableEvent() override;
-        StatusType _setDuration(PositionDescriptor * des) override =0;
-        StatusType _setSource(PositionDescriptor * des) override=0;
 
         StatusType _setMode(BaseDescriptor * des) override;
 
@@ -248,63 +269,54 @@ class StepDetect: public Interrupt{
         event::StepDetect currentEvent;
 };
 
-class Tap: public Interrupt{
+class Tap: public ModeInterrupt{
     public:
         StatusType _enableEvent(BaseDescriptor *) override;
         StatusType _disableEvent() override;
-        StatusType _setDuration(PositionDescriptor * des) override =0;
-    
-
+ 
         BaseDescriptor * _describe() override;
 
+        event::Tap currentEvent;
+
 };
-class Orient: public Interrupt{
+class Orient: public ModeInterrupt{
     public:
         StatusType _disableEvent() override;
-        StatusType _setDuration(PositionDescriptor *) override =0;
-        StatusType _setSource(PositionDescriptor *) override =0;
 
         BaseDescriptor * _describe() override;
 
 };
 
-class Flat: public Interrupt{
+class Flat: public ModeInterrupt{
     public:
         StatusType _disableEvent() override;
-        StatusType _setDuration(PositionDescriptor *) override =0;
-        StatusType _setSource(PositionDescriptor *) override =0;
-       
 
         BaseDescriptor * _describe() override;
 
 };
 
-class LowG: public Interrupt{
+class LowG: public ModeInterrupt{
     public:
         StatusType _disableEvent() override;
-        StatusType _setDuration(PositionDescriptor * des) override= 0;
-       
 
         BaseDescriptor * _describe() override;
 
 };
 
-class HighG : public Interrupt{
+class HighG : public ModeInterrupt{
  public:
         StatusType _disableEvent() override;
-        StatusType _setDuration(PositionDescriptor * des) override= 0;
-       
 
         BaseDescriptor * _describe() override;
 
 };
 
-class FIFOFull : public Interrupt{
+class FIFOFull : public SystemInterrupt{
     
 
 };
 
-class FIFOWatermark: public Interrupt{
+class FIFOWatermark: public SystemInterrupt{
 
 };
 
