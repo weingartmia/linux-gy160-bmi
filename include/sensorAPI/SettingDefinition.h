@@ -39,35 +39,46 @@ struct SensorData{
 namespace event {
     struct DataReady {};
 
-    enum SigSkip  : uint8_t { S1_5, S3, S6, S12 };
-    enum SigProof : uint8_t { S0_25, S0_5, S1, S2 };
+    enum class  SigSkip  : uint8_t { S1_5 =0, S3=1, S6=2, S12=3 };
+    enum class SigProof : uint8_t { S0_25 =0, S0_5 =1, S1 =2, S2 =3};
+    enum class TapShock  : uint8_t { Ms50 =0, Ms75=1 }; // milis
+    enum class TapQuiet  : uint8_t { Ms30 =0, Ms20=1 };
+    enum class  TapWindow : uint8_t { Ms50 =0, Ms100 =1, Ms150=2, Ms200=3, Ms250=4, Ms375=5, Ms500=6, Ms700=7 };
+  
 
-    struct SigMotion {                        // shares the any-motion output
-        double   thresholdMG = 200;
+    struct SigMotion { // shares the any-motion output
+        uint8_t   thresholdMG = 20;// same as no motion threshold values 
         
         SigSkip  skip  = S3;
         SigProof proof = S0_25;
     };
     struct AnyMotion  { 
         uint8_t duration = 2;
-        uint8_t thresholdMG =100; 
+        uint8_t threshold =20; // same as no motion threshold values 
+
         uint8_t samples= 2; 
         bool x= true, y= true, z= true;
     };
     struct NoMotion   { 
-        uint8_t threshold; 
+        uint8_t threshold =20; // 0..40
+        // Sensitive = 10,   about 39 mg at ±2 g (3.91 mg per step)
+        // Normal    = 20,   about 78 mg at ±2 g
+        // Relaxed   = 40,    about 156 mg at ±2 g
+
         uint8_t duration = 6;
         uint8_t mode = 0; // 0 is slow motion, 1 is no motion
         bool x= true, y= true, z= true;
     };
 
-    enum class TapShock  : uint8_t { Ms50, Ms75 }; // milis
-    enum class TapQuiet  : uint8_t { Ms30, Ms20 };
-    enum class TapWindow : uint8_t { Ms50, Ms100, Ms150, Ms200, Ms250, Ms375, Ms500, Ms700 };
+   
 
     struct Tap {
         bool      double_tap   = false;
-        double    threshold_mg = 700;
+        uint8_t    thresholdMG = 5; // 0..31 
+            // Sensitive = 0-6   about 375 mg at ±2 g (62.5 mg per step)
+            // Normal    = 7-10  about 625 mg at ±2 g
+            // Firm      = 16-31  about 1 g at ±2 g
+      
         TapShock  shock  = TapShock::Ms50;
         TapQuiet  quiet  = TapQuiet::Ms30;
         TapWindow window = TapWindow::Ms250;   // maximum gap before the second tap
@@ -76,10 +87,10 @@ namespace event {
     struct Orientation {
         uint8_t mode = 0;             // 0 symmetrical, 1 high asymmetrical, 2 low asymmetrical
         uint8_t blocking = 2;          // 0..3
-        uint8_t hysteresis_raw = 1;           // 0..15
-        uint8_t theta_raw = 8;                // 0..63, blocking angle
-        bool up_down = true;
-        bool axes_exchange = false;
+        uint8_t hysteresisRaw = 4;           // 0..15
+        uint8_t thetaRaw = 6;                // 0..63, blocking angle
+        bool upDown = true;
+        bool axesExchange = false;
     };
 
     struct Flat {
@@ -89,16 +100,18 @@ namespace event {
     };
 
     struct LowG {                             // free fall
-        double  threshold_mg = 375;
-        double  duration_ms  = 20;
-        uint8_t hysteresis_raw = 1;           // 0..3
-        bool    all_axes = true;              // require all three axes below the threshold
+        double  thresholdMg = 375;
+        double  durationMs  = 20;
+        uint8_t hysteresisRaw = 1;           // 0..3
+        bool    allAxes = 0;              // 
+        // 0 single-axes mode = one of the axes is below threshold
+        // 1 all  axes = require all three axes below the threshold
     };
 
     struct HighG {                            // shock
-        double  threshold_mg = 2000;
-        double  duration_ms  = 20;
-        uint8_t hysteresis_raw = 2;           // 0..3
+        double  thresholdMg = 2000;
+        double  durationMs  = 20;
+        uint8_t hysteresisRaw = 2;           // 0..3
         bool x = true, y = true, z = true;
     };
 
@@ -110,15 +123,7 @@ namespace event {
         uint16_t step_min_buf = 3;
     };
 
-    struct INTPinConfig{
 
-        Polarity polarity = Polarity::ActiveHigh;
-        Drive drive =  Drive::PushPull;
-        Trigger trigger = Trigger::Edge;
-        Latch latch = Latch::None;
-
-
-    };
 
     // only one valid interrupt at a time
     using InterruptEvent = std::variant<DataReady, AnyMotion, SigMotion, NoMotion, Tap, Orientation, Flat, LowG, HighG, StepDetect>;
@@ -211,15 +216,25 @@ namespace h{
         HighG,
         LowG,
         StepDetect
-    }
+    };
 }
 
 
 enum class Route { None, Int1, Int2, Both };
 
+struct INTPinConfig{
+
+    Polarity polarity = Polarity::ActiveHigh;
+    Drive drive =  Drive::PushPull;
+    Trigger trigger = Trigger::Edge;
+    Latch latch = Latch::None;
+
+
+    };
+
 struct RegBit{
-            uint8_t reg;
-            uint8_t mask;
+    uint8_t reg;
+    uint8_t mask;
         };
 
 struct FIFOInfo{
@@ -249,7 +264,7 @@ struct FIFOInfo{
     /*! Value of Skipped frame counts */
     uint8_t skippedFrameCount;
     
-}
+};
 // struct bmi160INTSetting
 // {
 //     /*! Interrupt channel */
@@ -387,7 +402,6 @@ struct Setting
     /*! FIFO related configurations */
     struct bmi160_fifo_frame *fifo;
 
-    Route channel = Route::None;
     INTPinConfig IntConfig;
 
   

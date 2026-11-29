@@ -997,6 +997,11 @@ namespace INTAdress{
         constexpr uint8_t doubleTapEnable =4;
         constexpr uint8_t singleTapEnable =5;
         constexpr uint8_t tapSource =3;
+        constexpr uint8_t orientEnable=6;
+        constexpr uint8_t flatEnable =7;
+
+        constexpr uint8_t lowGEnable =3;
+        constexpr uint8_t lowHighSource =7;
     }
 
 
@@ -1085,7 +1090,7 @@ enum class StepModes{
     Robust,
     UserDefine
 
-}
+};
 
 // error handling for bmi160
 enum StatusType{
