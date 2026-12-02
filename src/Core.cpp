@@ -19,13 +19,27 @@ reg(Register::getInstance())
 };
 
 IntEvent::IntEvent():
+_reader()
+{
+
+};
+StatusReader::StatusReader():
+reg(Register::getInstance())
+{
+    _statusInt[read::BMI160_INT_STATUS_0] = false;
+    _statusInt[read::BMI160_INT_STATUS_1] = false;
+    _statusInt[read::BMI160_INT_STATUS_2] = false;
+    _statusInt[read::BMI160_INT_STATUS_3] = false;
+
+}
+
+Interrupt::Interrupt():
 reg(Register::getInstance())
 {
 
 };
 
-
-Interrupt::Interrupt():
+StatusReader::StatusReader():
 reg(Register::getInstance())
 {
 
@@ -175,19 +189,84 @@ void Register::delay(uint32_t ms){
     usleep(mx*1000);
 }
 
-//------- INT provider ---------
 
-void IntMediator::setContext(){
-    if (this->_handler == nullptr) _handler = new IntSettingHandler();
-    if (this->_pins== nullptr) _pins = new INTPinConfiguration();
+// -------Sensor gyro/accel implementation------
+
+StatusType SensorStrategy :: _setConfig(uint8_t configAdress, uint8_t rangeAdress){
+    
+    uint8_t data[2] = { 0 };
+
+    StatusType rslt = _prepareBuffer(data, configAdress);
+    if (rslt != BMI160_OK) return rslt;
+    
+        /* Write output data rate and bandwidth */
+    rslt = reg->BMIGetRegs(configAdress, &data[0], 1);
+    if (rslt == BMI160_OK) return rslt;
+                 /* Write range */
+    rslt = reg->BMIGetRegs(rangeAdress, &data[1], 1);
+          
+
+    return rslt;
 }
 
-IntSettingHandler * IntMediator::getHandler (){
-    return this->_handler;
+
+StatusType SensorStrategy::_processBitSetting(uint8_t *data, const uint8_t mask, const uint8_t threshold, uint8_t settingsValue){
+    StatusType rslt = BMI160_OK;
+    uint8_t temp = 0;
+    uint8_t odr = 0;
+
+    if (settingsValue <= threshold)
+    {
+        
+        odr = (uint8_t)settingsValue;
+        temp = (*data & ~mask);
+
+         
+        if (settingsValue ==) *data = temp | ((odr << 4) & mask); // for bandwidth bytes have to be moved
+        else *data = temp | (odr & mask);
+            
+        
+    }
+    else
+    {
+        rslt = BMI160_E_OUT_OF_RANGE;
+    }
+
+    return rslt;
 }
 
-INTPinConfiguration * IntMediator::getPins(){
-    return this->_pins;
+StatusType AccelStrategy::_prepareBuffer(uint8_t * data,uint8_t adress){
+   StatusType rslt = reg->BMIGetRegs(adress, data, 2);
+    if (rslt != BMI160_OK)
+        return rslt;
+        rslt = _processBitSetting(&data[0],Accel::mask::BMI160_ACCEL_ODR_MASK,Accel::dataRate::BMI160_ACCEL_ODR_1600HZ, this->_setting.accelConfig.outputDataRange);
+        if (rslt != BMI160_OK)
+            return rslt;
+       
+        rslt = _processBitSetting(&data[0],Accel::mask::BMI160_ACCEL_RANGE_MASK,Accel::range::BMI160_ACCEL_RANGE_16G, this->_setting.accelConfig.rate);
+        if (rslt != BMI160_OK)
+            return rslt;    
+        rslt = _processBitSetting(&data[1],Accel::mask::BMI160_ACCEL_BW_MASK,Accel::bandWidth::BMI160_ACCEL_BW_RES_AVG128, this->_setting.accelConfig.bandwidth);
+         
+        return rslt;
+}
+
+StatusType GyroStrategy::_prepareBuffer(uint8_t * data,uint8_t adress ){
+    StatusType rslt = reg->BMIGetRegs(adress, data, 2);
+    if (rslt != BMI160_OK)
+        return rslt;
+
+
+    rslt = _processBitSetting(&data[0],Gyro::mask::BMI160_GYRO_ODR_MASK,Gyro::dataRate::BMI160_GYRO_ODR_3200HZ, this->_setting.gyroConfig.outputDataRange);
+    if (rslt != BMI160_OK)
+        return rslt;
+       
+    rslt = _processBitSetting(&data[0],Gyro::mask::BMI160_GYRO_RANGE_MASK,Gyro::range::BMI160_GYRO_RANGE_125_DPS, this->_setting.gyroConfig.rate);
+    if (rslt != BMI160_OK)
+        return rslt;    
+    rslt = _processBitSetting(&data[1],Gyro::mask::BMI160_GYRO_BW_MASK,Gyro::bandWidth::BMI160_GYRO_BW_NORMAL_MODE, this->_setting.gyroConfig.bandwidth);
+         
+
 }
 
 
@@ -195,8 +274,10 @@ INTPinConfiguration * IntMediator::getPins(){
 //  ------Shared API for each interrupt--------
 
 StatusType IntEvent::configureInt(Interrupt event,Route route ){
-
-    return event.configureInt(route);
+    _handler.control(event.getPinInfo());
+    _reader.updateStatusInt(event.getStatus());
+    event.configureInt(route);
+    
 
 }
 
@@ -206,7 +287,13 @@ StatusType IntEvent::configureDataReady(INTPin pin){
 }
 
 
+read::status* Interrupt::getStatus(){
+    return &status;
+}
 
+h::IntInfo *Interrupt::getPinInfo(){
+    return &_intPinInfo;
+}
 
 StatusType Interrupt :: _mapFeatureInterrupt(BaseDescriptor* m, Route route ){ // map pins to interrupt event
     
@@ -236,17 +323,12 @@ StatusType Interrupt::_enableEvent(BaseDescriptor* des){
 
     StatusType rslt;
     uint8_t data = 0;
-    uint8_t temp = 0;
-
-
+    
     rslt = reg->BMIGetRegs(des->enableReg, &data, 1);
     if (rslt == BMI160_OK)
     {
-        // temp = data & ~des->enableMask;
-      
-        // data = temp | this->_maskOperator(des);
 
-        // data = helper::setField(data,des->enableMask,0,this->_maskOperator(des));
+        data = helper::setField(data,des->enableMask,0,this->_maskOperator(des));
         rslt = reg->BMISetRegs(des->enableReg, &data, 1);
     }
 
@@ -293,6 +375,20 @@ StatusType SystemInterrupt::_mapHardwareInterrupt(BaseDescriptor * des, Route ro
 
 }
 
+StatusType SystemInterrupt ::configureInt(Route route){
+    BaseDescriptor *des = this->_describe();
+    StatusType rslt = this->_enableEvent(des);
+
+    if (rslt != BMI160_OK) return rslt;
+    rslt = _pins.setIntSignal(route);
+    if (rslt != BMI160_OK) return rslt;
+    rslt = _mapHardwareInterrupt(des, route);
+
+    return rslt;
+
+
+}
+
 StatusType PosInterrupt::_enableEvent(BaseDescriptor* des){
    
     uint8_t data = 0;
@@ -315,7 +411,7 @@ StatusType PosInterrupt::configureInt(Route route){ // default configuration for
     PositionDescriptor * des = this->_describe();
     StatusType rslt =this->_enableEvent(des);
     if (rslt != BMI160_OK) return rslt;
-    rslt = mediator.getPins()->setIntSignal(route);
+    rslt = _pins.setIntSignal(route);
     if (rslt != BMI160_OK) return rslt;
     rslt=this->_mapFeatureInterrupt(des,route);
     if (rslt != BMI160_OK) return rslt;
@@ -335,7 +431,7 @@ StatusType SourceInterrupt::configureInt(Route route){
     SourceDescriptor * des = this->_describe();
     StatusType rslt =this->_enableEvent(des);
     if (rslt != BMI160_OK) return rslt;
-    rslt = mediator.getPins()->setIntSignal(route);
+    rslt = _pins.setIntSignal(route);
     if (rslt != BMI160_OK) return rslt;
     rslt=this->_mapFeatureInterrupt(des,route);
     if (rslt != BMI160_OK) return rslt;
@@ -370,10 +466,11 @@ StatusType SourceInterrupt::_setSource(SourceDescriptor * des){
 
 
 StatusType ModeInterrupt::configureInt(Route route){
+
     ModeDescriptor* des = this->_describe();
     StatusType rslt =this->_enableEvent(des);
     if (rslt != BMI160_OK) return rslt;
-    rslt = mediator.getPins()->setIntSignal(route);
+    rslt = _pins.setIntSignal(route);
     if (rslt != BMI160_OK) return rslt;
     rslt = _mapFeatureInterrupt(des,route);
     if (rslt != BMI160_OK) return rslt;
@@ -547,31 +644,26 @@ BaseDescriptor * HighG::_describe(){
 BaseDescriptor * FIFOFull::_describe(){
     return new BaseDescriptor(
         INTAdress::interruptAdress::BMI160_INT_ENABLE_1_ADDR,
-        BMI160_FIFO_FULL_INT_MSK,
+        fifo::BMI160_FIFO_FULL_INT_MASK,
         {INTAdress::interruptAdress::BMI160_INT_MAP_1_ADDR, INTAdress::mask::BMI160_INT1_FIFO_FULL_MASK},   // 0x20
         {INTAdress::interruptAdress::BMI160_INT_MAP_1_ADDR, INTAdress::mask::BMI160_INT2_FIFO_FULL_MASK},   // 0x02
-        0
+        INTAdress::pos::fifoFullEnable
     );
+}
+
+BaseDescriptor * FIFOWatermark::_describe(){
+    return new BaseDescriptor(
+        INTAdress::interruptAdress::BMI160_INT_ENABLE_1_ADDR,
+        fifo::BMI160_FIFO_WTM_INT_MASK  ,
+        {INTAdress::interruptAdress::BMI160_INT_MAP_1_ADDR, INTAdress::mask::BMI160_INT1_FIFO_WM_MASK},   // 0x20
+        {INTAdress::interruptAdress::BMI160_INT_MAP_1_ADDR, INTAdress::mask::BMI160_INT2_FIFO_WM_MASK},   // 0x02
+        INTAdress::pos::fifoWMEnable
+    );
+
 }
 
 
 //  ------- Setting functions for specific events ---------
-
-
-StatusType DataReady::configureInt(Route route){
-    
-
-    BaseDescriptor *des = this->_describe();
-    StatusType rslt = this->_enableEvent(des);
-
-    if (rslt != BMI160_OK) return rslt;
-    rslt = mediator.getPins()->setIntSignal(route);
-    if (rslt != BMI160_OK) return rslt;
-    rslt = _mapHardwareInterrupt(des, route);
-
-    return rslt;
-
-}
 
 
 
@@ -658,8 +750,10 @@ StatusType AnyMotion::_setDuration(PositionDescriptor* des){
     {
         /* slope duration */
         dur = this->currentEvent.duration;
+
         temp = data & ~des->dur.mask;
         data = temp | (dur & des->source);
+
         data_array[0] = data;
 
         /* add slope threshold */
@@ -679,7 +773,6 @@ StatusType AnyMotion::_setDuration(PositionDescriptor* des){
 
 StatusType StepDetect::_setMode(ModeDescriptor * des){
     StatusType rslt;
-    uint8_t temp = 0;
     uint8_t data[2] = { 0 };
 
     switch (this->currentEvent.mode){
@@ -883,11 +976,17 @@ StatusType HighG::_setParam(SourceDescriptor * des){
 
 }
 
+StatusType FIFOWatermark::_setConfigWM(uint8_t data){
+
+    uint8_t regAddr = fifo::BMI160_FIFO_CONFIG_0_ADDR;
+
+    return reg->BMISetRegs(regAddr, &data, fifo::BMI160_ONE);
+}
+
 //-------Pin Setting for Interrupts --------
 
 StatusType INTPinConfiguration:: _configIntOut(Route route){// set pin behaviour
   
-    uint8_t temp = 0;
     uint8_t data = 0;
 
     /* Configuration of output interrupt signals on pins INT1 and INT2 are
@@ -974,9 +1073,105 @@ bool IntSettingHandler::_checkRouting(h::IntInfo info, h::IntInfo *newInfo){
 
 bool IntSettingHandler::_checkMotions(h::IntInfo info, h::IntInfo * newInfo){
     if (((info.specificEvent == h::Events::AnyMotion) || (info.specificEvent == h::Events::SigMotion))
-    &&
-    ((newInfo->specificEvent == h::Events::AnyMotion) || (newInfo->specificEvent == h::Events::SigMotion))
-)return false;
+            &&
+        ((newInfo->specificEvent == h::Events::AnyMotion) || (newInfo->specificEvent == h::Events::SigMotion))
+        )return false;
 
 return true;
+}
+
+StatusType StatusReader::readInterruptState(uint8_t data[3]){
+    namespace r= read;
+
+    StatusType rslt;
+
+ 
+        if (_statusInt[r::BMI160_INT_STATUS_0])
+        {
+            rslt = reg->BMIGetRegs(BMI160_INT_STATUS_ADDR, &data[0], 1);
+
+        }
+
+        if (_statusInt[r::BMI160_INT_STATUS_1])
+        {
+            rslt = reg->BMIGetRegs(BMI160_INT_STATUS_ADDR + 1, &data[1], 1);
+        }
+
+        if (_statusInt[r::BMI160_INT_STATUS_2])
+        {
+            rslt = reg->BMIGetRegs(BMI160_INT_STATUS_ADDR + 2, &data[2], 1);
+        }
+
+        if (_statusInt[r::BMI160_INT_STATUS_3])
+        {
+            rslt = reg->BMIGetRegs(BMI160_INT_STATUS_ADDR + 3, &data[3], 1);
+        }
+    
+
+    return rslt;
+
+}
+
+void StatusReader::updateStatusInt(read::status* status){
+    _statusInt[*status] =true;
+    
+}
+
+// ----------FIFO handling --------------
+
+StatusType FIFOHandling::setFIFOConfig(uint8_t config, uint8_t enable){
+  
+    uint8_t data = 0;
+    uint8_t regAddr = fifo::BMI160_FIFO_CONFIG_1_ADDR;
+    uint8_t fifo_config = config & fifo::BMI160_FIFO_CONFIG_1_MASK;
+
+   
+    StatusType rslt = reg->BMIGetRegs(regAddr, &data, fifo::BMI160_ONE);
+    if (rslt != BMI160_OK) return rslt;
+    if (fifo_config > 0){
+            if (enable == BMI160_ENABLE) data = data | fifo_config;     
+            else data = data & (~fifo_config);     
+        }
+
+            /* write fifo frame content configuration*/
+    rslt = reg->BMISetRegs(regAddr, &data, fifo::BMI160_ONE);
+    if (rslt != BMI160_OK) return rslt;
+                
+    rslt = reg->BMIGetRegs(regAddr, &data, fifo::BMI160_ONE);
+    if (rslt != BMI160_OK) return rslt;
+                
+    // /* extract fifo header enabled status */
+    // dev->fifo->fifo_header_enable = data & fifo::BMI160_FIFO_HEAD_ENABLE;
+
+    // /* extract accel/gyr/aux. data enabled status */
+    // dev->fifo->fifo_data_enable = data & fifo::BMI160_FIFO_M_G_A_ENABLE;
+
+    // /* extract fifo sensor time enabled status */
+    // dev->fifo->fifo_time_enable = data & fifo::BMI160_FIFO_TIME_ENABLE;
+                
+        
+    return rslt;
+}
+
+
+
+StatusType FIFOHandling::_flush(){
+    
+    uint8_t data = fifo::BMI160_FIFO_FLUSH_VALUE;
+
+    return  reg->BMISetRegs(BMI160_COMMAND_REG_ADDR, &data, fifo::BMI160_ONE);
+}
+
+StatusType FIFOHandling::_setDown(uint8_t fifoDown){
+   
+    uint8_t data = 0;
+    uint8_t reg_addr = fifo::BMI160_FIFO_DOWN_ADDR;
+
+    StatusType rslt = reg->BMIGetRegs(reg_addr, &data, fifo::BMI160_ONE);
+    if (rslt != BMI160_OK) return rslt;
+        
+    data = data | fifoDown;
+    rslt = reg->BMISetRegs(reg_addr, &data, fifo::BMI160_ONE);
+         
+    return rslt;
 }

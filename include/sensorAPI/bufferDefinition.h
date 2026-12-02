@@ -194,14 +194,14 @@
 #define BMI160_AXES_EN_MASK                       UINT8_C(0x80)
 
 /** Mask definitions for FIFO_CONFIG register */
-#define BMI160_FIFO_GYRO                          UINT8_C(0x80)
-#define BMI160_FIFO_ACCEL                         UINT8_C(0x40)
-#define BMI160_FIFO_AUX                           UINT8_C(0x20)
-#define BMI160_FIFO_TAG_INT1                      UINT8_C(0x08)
-#define BMI160_FIFO_TAG_INT2                      UINT8_C(0x04)
-#define BMI160_FIFO_TIME                          UINT8_C(0x02)
-#define BMI160_FIFO_HEADER                        UINT8_C(0x10)
-#define BMI160_FIFO_CONFIG_1_MASK                 UINT8_C(0xFE)
+// #define BMI160_FIFO_GYRO                          UINT8_C(0x80)
+// #define BMI160_FIFO_ACCEL                         UINT8_C(0x40)
+// #define BMI160_FIFO_AUX                           UINT8_C(0x20)
+// #define BMI160_FIFO_TAG_INT1                      UINT8_C(0x08)
+// #define BMI160_FIFO_TAG_INT2                      UINT8_C(0x04)
+// #define BMI160_FIFO_TIME                          UINT8_C(0x02)
+// #define BMI160_FIFO_HEADER                        UINT8_C(0x10)
+// #define BMI160_FIFO_CONFIG_1_MASK                 UINT8_C(0xFE)
 
 /** Mask definitions for STEP_CONF register */
 #define BMI160_STEP_COUNT_EN_BIT_MASK             UINT8_C(0x08)
@@ -210,10 +210,10 @@
 #define BMI160_STEP_MIN_BUF_MASK                  UINT8_C(0x07)
 
 /** Mask definition for FIFO Header Data Tag */
-#define BMI160_FIFO_TAG_INTR_MASK                 UINT8_C(0xFC)
+// #define BMI160_FIFO_TAG_INTR_MASK                 UINT8_C(0xFC)
 
-/** Fifo byte counter mask definitions */
-#define BMI160_FIFO_BYTE_COUNTER_MASK             UINT8_C(0x07)
+// /** Fifo byte counter mask definitions */
+// #define BMI160_FIFO_BYTE_COUNTER_MASK             UINT8_C(0x07)
 
 /** Enable/disable bit value */
 #define BMI160_ENABLE                             UINT8_C(0x01)
@@ -246,16 +246,16 @@
 // #define BMI160_ACCEL_DATA_ADDR                    UINT8_C(0x12)
 #define BMI160_STATUS_ADDR                        UINT8_C(0x1B)
 #define BMI160_INT_STATUS_ADDR                    UINT8_C(0x1C)
-#define BMI160_FIFO_LENGTH_ADDR                   UINT8_C(0x22)
-#define BMI160_FIFO_DATA_ADDR                     UINT8_C(0x24)
+// #define BMI160_FIFO_LENGTH_ADDR                   UINT8_C(0x22)
+// #define BMI160_FIFO_DATA_ADDR                     UINT8_C(0x24)
 // #define BMI160_ACCEL_CONFIG_ADDR                  UINT8_C(0x40)
 // #define BMI160_ACCEL_RANGE_ADDR                   UINT8_C(0x41)
 // #define BMI160_GYRO_CONFIG_ADDR                   UINT8_C(0x42)
 // #define BMI160_GYRO_RANGE_ADDR                    UINT8_C(0x43)
 #define BMI160_AUX_ODR_ADDR                       UINT8_C(0x44)
-#define BMI160_FIFO_DOWN_ADDR                     UINT8_C(0x45)
-#define BMI160_FIFO_CONFIG_0_ADDR                 UINT8_C(0x46)
-#define BMI160_FIFO_CONFIG_1_ADDR                 UINT8_C(0x47)
+// #define BMI160_FIFO_DOWN_ADDR                     UINT8_C(0x45)
+// #define BMI160_FIFO_CONFIG_0_ADDR                 UINT8_C(0x46)
+// #define BMI160_FIFO_CONFIG_1_ADDR                 UINT8_C(0x47)
 #define BMI160_AUX_IF_0_ADDR                      UINT8_C(0x4B)
 #define BMI160_AUX_IF_1_ADDR                      UINT8_C(0x4C)
 #define BMI160_AUX_IF_2_ADDR                      UINT8_C(0x4D)
@@ -441,46 +441,46 @@
 #define BMI160_AUX_ODR_800HZ                      UINT8_C(0x0B)
 
 /** FIFO_CONFIG Definitions */
-#define BMI160_FIFO_TIME_ENABLE                   UINT8_C(0x02)
-#define BMI160_FIFO_TAG_INT2_ENABLE               UINT8_C(0x04)
-#define BMI160_FIFO_TAG_INT1_ENABLE               UINT8_C(0x08)
-#define BMI160_FIFO_HEAD_ENABLE                   UINT8_C(0x10)
-#define BMI160_FIFO_M_ENABLE                      UINT8_C(0x20)
-#define BMI160_FIFO_A_ENABLE                      UINT8_C(0x40)
-#define BMI160_FIFO_M_A_ENABLE                    UINT8_C(0x60)
-#define BMI160_FIFO_G_ENABLE                      UINT8_C(0x80)
-#define BMI160_FIFO_M_G_ENABLE                    UINT8_C(0xA0)
-#define BMI160_FIFO_G_A_ENABLE                    UINT8_C(0xC0)
-#define BMI160_FIFO_M_G_A_ENABLE                  UINT8_C(0xE0)
+// #define BMI160_FIFO_TIME_ENABLE                   UINT8_C(0x02)
+// #define BMI160_FIFO_TAG_INT2_ENABLE               UINT8_C(0x04)
+// #define BMI160_FIFO_TAG_INT1_ENABLE               UINT8_C(0x08)
+// #define BMI160_FIFO_HEAD_ENABLE                   UINT8_C(0x10)
+// #define BMI160_FIFO_M_ENABLE                      UINT8_C(0x20)
+// #define BMI160_FIFO_A_ENABLE                      UINT8_C(0x40)
+// #define BMI160_FIFO_M_A_ENABLE                    UINT8_C(0x60)
+// #define BMI160_FIFO_G_ENABLE                      UINT8_C(0x80)
+// #define BMI160_FIFO_M_G_ENABLE                    UINT8_C(0xA0)
+// #define BMI160_FIFO_G_A_ENABLE                    UINT8_C(0xC0)
+// #define BMI160_FIFO_M_G_A_ENABLE                  UINT8_C(0xE0)
 
 /* Macro to specify the number of bytes over-read from the
  * FIFO in order to get the sensor time at the end of FIFO */
-#ifndef BMI160_FIFO_BYTES_OVERREAD
-#define BMI160_FIFO_BYTES_OVERREAD                UINT8_C(25)
-#endif
+// #ifndef BMI160_FIFO_BYTES_OVERREAD
+// #define BMI160_FIFO_BYTES_OVERREAD                UINT8_C(25)
+// #endif
 
 /* Accel, gyro and aux. sensor length and also their combined
  * length definitions in FIFO */
-#define BMI160_FIFO_G_LENGTH                      UINT8_C(6)
-#define BMI160_FIFO_A_LENGTH                      UINT8_C(6)
-#define BMI160_FIFO_M_LENGTH                      UINT8_C(8)
-#define BMI160_FIFO_GA_LENGTH                     UINT8_C(12)
-#define BMI160_FIFO_MA_LENGTH                     UINT8_C(14)
-#define BMI160_FIFO_MG_LENGTH                     UINT8_C(14)
-#define BMI160_FIFO_MGA_LENGTH                    UINT8_C(20)
+// #define BMI160_FIFO_G_LENGTH                      UINT8_C(6)
+// #define BMI160_FIFO_A_LENGTH                      UINT8_C(6)
+// #define BMI160_FIFO_M_LENGTH                      UINT8_C(8)
+// #define BMI160_FIFO_GA_LENGTH                     UINT8_C(12)
+// #define BMI160_FIFO_MA_LENGTH                     UINT8_C(14)
+// #define BMI160_FIFO_MG_LENGTH                     UINT8_C(14)
+// #define BMI160_FIFO_MGA_LENGTH                    UINT8_C(20)
 
-/** FIFO Header Data definitions */
-#define BMI160_FIFO_HEAD_SKIP_FRAME               UINT8_C(0x40)
-#define BMI160_FIFO_HEAD_SENSOR_TIME              UINT8_C(0x44)
-#define BMI160_FIFO_HEAD_INPUT_CONFIG             UINT8_C(0x48)
-#define BMI160_FIFO_HEAD_OVER_READ                UINT8_C(0x80)
-#define BMI160_FIFO_HEAD_A                        UINT8_C(0x84)
-#define BMI160_FIFO_HEAD_G                        UINT8_C(0x88)
-#define BMI160_FIFO_HEAD_G_A                      UINT8_C(0x8C)
-#define BMI160_FIFO_HEAD_M                        UINT8_C(0x90)
-#define BMI160_FIFO_HEAD_M_A                      UINT8_C(0x94)
-#define BMI160_FIFO_HEAD_M_G                      UINT8_C(0x98)
-#define BMI160_FIFO_HEAD_M_G_A                    UINT8_C(0x9C)
+// /** FIFO Header Data definitions */
+// #define BMI160_FIFO_HEAD_SKIP_FRAME               UINT8_C(0x40)
+// #define BMI160_FIFO_HEAD_SENSOR_TIME              UINT8_C(0x44)
+// #define BMI160_FIFO_HEAD_INPUT_CONFIG             UINT8_C(0x48)
+// #define BMI160_FIFO_HEAD_OVER_READ                UINT8_C(0x80)
+// #define BMI160_FIFO_HEAD_A                        UINT8_C(0x84)
+// #define BMI160_FIFO_HEAD_G                        UINT8_C(0x88)
+// #define BMI160_FIFO_HEAD_G_A                      UINT8_C(0x8C)
+// #define BMI160_FIFO_HEAD_M                        UINT8_C(0x90)
+// #define BMI160_FIFO_HEAD_M_A                      UINT8_C(0x94)
+// #define BMI160_FIFO_HEAD_M_G                      UINT8_C(0x98)
+// #define BMI160_FIFO_HEAD_M_G_A                    UINT8_C(0x9C)
 
 /** FIFO sensor time length definitions */
 #define BMI160_SENSOR_TIME_LENGTH                 UINT8_C(3)
@@ -550,18 +550,6 @@
 /* BMI160 secondary IF address */
 #define BMI160_AUX_BMM150_I2C_ADDR                UINT8_C(0x10)
 
-/** BMI160 Length definitions */
-#define BMI160_ONE                                UINT8_C(1)
-#define BMI160_TWO                                UINT8_C(2)
-#define BMI160_THREE                              UINT8_C(3)
-#define BMI160_FOUR                               UINT8_C(4)
-#define BMI160_FIVE                               UINT8_C(5)
-
-/** BMI160 fifo level Margin */
-#define BMI160_FIFO_LEVEL_MARGIN                  UINT8_C(16)
-
-/** BMI160 fifo flush Command */
-#define BMI160_FIFO_FLUSH_VALUE                   UINT8_C(0xB0)
 
 /** BMI160 offset values for xyz axes of accel */
 // #define BMI160_ACCEL_MIN_OFFSET                   INT8_C(-128)
@@ -572,20 +560,19 @@
 // #define BMI160_GYRO_MAX_OFFSET                    INT16_C(511)
 
 /** BMI160 fifo full interrupt position and mask */
-#define BMI160_FIFO_FULL_INT_POS                  UINT8_C(5)
-#define BMI160_FIFO_FULL_INT_MSK                  UINT8_C(0x20)
-#define BMI160_FIFO_WTM_INT_POS                   UINT8_C(6)
-#define BMI160_FIFO_WTM_INT_MSK                   UINT8_C(0x40)
 
-#define BMI160_FIFO_FULL_INT_PIN1_POS             UINT8_C(5)
-#define BMI160_FIFO_FULL_INT_PIN1_MSK             UINT8_C(0x20)
-#define BMI160_FIFO_FULL_INT_PIN2_POS             UINT8_C(1)
-#define BMI160_FIFO_FULL_INT_PIN2_MSK             UINT8_C(0x02)
+// #define BMI160_FIFO_FULL_INT_MASK                  UINT8_C(0x20)
+// #define BMI160_FIFO_WTM_INT_MASK                   UINT8_C(0x40)
 
-#define BMI160_FIFO_WTM_INT_PIN1_POS              UINT8_C(6)
-#define BMI160_FIFO_WTM_INT_PIN1_MSK              UINT8_C(0x40)
-#define BMI160_FIFO_WTM_INT_PIN2_POS              UINT8_C(2)
-#define BMI160_FIFO_WTM_INT_PIN2_MSK              UINT8_C(0x04)
+// #define BMI160_FIFO_FULL_INT_PIN1_POS             UINT8_C(5)
+// #define BMI160_FIFO_FULL_INT_PIN1_MASK             UINT8_C(0x20)
+// #define BMI160_FIFO_FULL_INT_PIN2_POS             UINT8_C(1)
+// #define BMI160_FIFO_FULL_INT_PIN2_MSK             UINT8_C(0x02)
+
+// #define BMI160_FIFO_WTM_INT_PIN1_POS              UINT8_C(6)
+// #define BMI160_FIFO_WTM_INT_PIN1_MASK              UINT8_C(0x40)
+// #define BMI160_FIFO_WTM_INT_PIN2_POS              UINT8_C(2)
+// #define BMI160_FIFO_WTM_INT_PIN2_MASK              UINT8_C(0x04)
 
 #define BMI160_MANUAL_MODE_EN_POS                 UINT8_C(7)
 #define BMI160_MANUAL_MODE_EN_MSK                 UINT8_C(0x80)
@@ -858,6 +845,87 @@ namespace Accel{
     }
 }
 
+namespace fifo {
+
+/** length definitions */
+constexpr uint8_t BMI160_ONE   = 1;
+constexpr uint8_t BMI160_TWO   = 2;
+constexpr uint8_t BMI160_THREE = 3;
+constexpr uint8_t BMI160_FOUR  = 4;
+constexpr uint8_t BMI160_FIVE  = 5;
+
+constexpr uint8_t BMI160_FIFO_LEVEL_MARGIN = 16;
+constexpr uint8_t BMI160_FIFO_FLUSH_VALUE  = 0xB0;
+
+constexpr uint8_t BMI160_FIFO_FULL_INT_MASK = 0x20;
+constexpr uint8_t BMI160_FIFO_WTM_INT_MASK  = 0x40;
+
+constexpr uint8_t BMI160_FIFO_FULL_INT_PIN1_POS  = 5;
+constexpr uint8_t BMI160_FIFO_FULL_INT_PIN1_MASK = 0x20;
+constexpr uint8_t BMI160_FIFO_FULL_INT_PIN2_POS  = 1;
+constexpr uint8_t BMI160_FIFO_FULL_INT_PIN2_MSK  = 0x02;
+
+constexpr uint8_t BMI160_FIFO_WTM_INT_PIN1_POS  = 6;
+constexpr uint8_t BMI160_FIFO_WTM_INT_PIN1_MASK = 0x40;
+constexpr uint8_t BMI160_FIFO_WTM_INT_PIN2_POS  = 2;
+constexpr uint8_t BMI160_FIFO_WTM_INT_PIN2_MASK = 0x04;
+
+constexpr uint8_t BMI160_FIFO_G_LENGTH   = 6;
+constexpr uint8_t BMI160_FIFO_A_LENGTH   = 6;
+constexpr uint8_t BMI160_FIFO_M_LENGTH   = 8;
+constexpr uint8_t BMI160_FIFO_GA_LENGTH  = 12;
+constexpr uint8_t BMI160_FIFO_MA_LENGTH  = 14;
+constexpr uint8_t BMI160_FIFO_MG_LENGTH  = 14;
+constexpr uint8_t BMI160_FIFO_MGA_LENGTH = 20;
+
+/** FIFO header data definitions */
+constexpr uint8_t BMI160_FIFO_HEAD_SKIP_FRAME   = 0x40;
+constexpr uint8_t BMI160_FIFO_HEAD_SENSOR_TIME  = 0x44;
+constexpr uint8_t BMI160_FIFO_HEAD_INPUT_CONFIG = 0x48;
+constexpr uint8_t BMI160_FIFO_HEAD_OVER_READ    = 0x80;
+constexpr uint8_t BMI160_FIFO_HEAD_A            = 0x84;
+constexpr uint8_t BMI160_FIFO_HEAD_G            = 0x88;
+constexpr uint8_t BMI160_FIFO_HEAD_G_A          = 0x8C;
+constexpr uint8_t BMI160_FIFO_HEAD_M            = 0x90;
+constexpr uint8_t BMI160_FIFO_HEAD_M_A          = 0x94;
+constexpr uint8_t BMI160_FIFO_HEAD_M_G          = 0x98;
+constexpr uint8_t BMI160_FIFO_HEAD_M_G_A        = 0x9C;
+
+constexpr uint8_t BMI160_FIFO_TIME_ENABLE     = 0x02;
+constexpr uint8_t BMI160_FIFO_TAG_INT2_ENABLE = 0x04;
+constexpr uint8_t BMI160_FIFO_TAG_INT1_ENABLE = 0x08;
+constexpr uint8_t BMI160_FIFO_HEAD_ENABLE     = 0x10;
+constexpr uint8_t BMI160_FIFO_M_ENABLE        = 0x20;
+constexpr uint8_t BMI160_FIFO_A_ENABLE        = 0x40;
+constexpr uint8_t BMI160_FIFO_M_A_ENABLE      = 0x60;
+constexpr uint8_t BMI160_FIFO_G_ENABLE        = 0x80;
+constexpr uint8_t BMI160_FIFO_M_G_ENABLE      = 0xA0;
+constexpr uint8_t BMI160_FIFO_G_A_ENABLE      = 0xC0;
+constexpr uint8_t BMI160_FIFO_M_G_A_ENABLE    = 0xE0;
+
+constexpr uint8_t BMI160_FIFO_DOWN_ADDR     = 0x45;
+constexpr uint8_t BMI160_FIFO_CONFIG_0_ADDR = 0x46;
+constexpr uint8_t BMI160_FIFO_CONFIG_1_ADDR = 0x47;
+
+constexpr uint8_t BMI160_FIFO_GYRO          = 0x80;
+constexpr uint8_t BMI160_FIFO_ACCEL         = 0x40;
+constexpr uint8_t BMI160_FIFO_AUX           = 0x20;
+constexpr uint8_t BMI160_FIFO_TAG_INT1      = 0x08;
+constexpr uint8_t BMI160_FIFO_TAG_INT2      = 0x04;
+constexpr uint8_t BMI160_FIFO_TIME          = 0x02;
+constexpr uint8_t BMI160_FIFO_HEADER        = 0x10;
+constexpr uint8_t BMI160_FIFO_CONFIG_1_MASK = 0xFE;
+
+constexpr uint8_t BMI160_FIFO_BYTES_OVERREAD = 25;
+
+constexpr uint8_t BMI160_FIFO_LENGTH_ADDR = 0x22;
+constexpr uint8_t BMI160_FIFO_DATA_ADDR   = 0x24;
+
+constexpr uint8_t BMI160_FIFO_TAG_INTR_MASK     = 0xFC;
+constexpr uint8_t BMI160_FIFO_BYTE_COUNTER_MASK = 0x07;
+
+}
+
 namespace INTAdress{
     
     namespace interruptAdress{
@@ -1002,6 +1070,9 @@ namespace INTAdress{
 
         constexpr uint8_t lowGEnable =3;
         constexpr uint8_t lowHighSource =7;
+
+        constexpr uint8_t fifoFullEnable = 5;
+        constexpr uint8_t fifoWMEnable= 6;
     }
 
 

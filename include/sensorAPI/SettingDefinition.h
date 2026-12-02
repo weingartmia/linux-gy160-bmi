@@ -103,7 +103,7 @@ namespace event {
         double  thresholdMg = 375;
         double  durationMs  = 20;
         uint8_t hysteresisRaw = 1;           // 0..3
-        bool    allAxes = 0;              // 
+        bool    allAxes = 0;             
         // 0 single-axes mode = one of the axes is below threshold
         // 1 all  axes = require all three axes below the threshold
     };
@@ -180,6 +180,28 @@ namespace event {
 
 
     
+}
+
+namespace read{
+    enum status : uint8_t{
+        BMI160_INT_STATUS_0 = 1, // step detector,sig motion,any motion, pmu trigger, double tap,single tap, oriantation flat
+        BMI160_INT_STATUS_1 = 2,// no motion, fifo watermark,fifo full, data ready, low g, high g
+        BMI160_INT_STATUS_2 = 4,// details of the event
+        BMI160_INT_STATUS_3 = 8
+    };
+
+    struct infoStatus{
+        status intStatus;
+        bool enabled;
+    };
+
+    struct readingStatus{
+        infoStatus intStatus0 = { BMI160_INT_STATUS_0, false};
+        infoStatus intStatus1 = { BMI160_INT_STATUS_1, false};
+        infoStatus intStatus2 = { BMI160_INT_STATUS_2, false};
+        infoStatus intStatus3 = { BMI160_INT_STATUS_3, false};
+
+    };
 }
 
 namespace h{
