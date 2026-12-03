@@ -251,6 +251,28 @@ StatusType AccelStrategy::_prepareBuffer(uint8_t * data,uint8_t adress){
         return rslt;
 }
 
+StatusType AccelStrategy::readData(SensorData* out){
+    
+    uint8_t dataArray[9] = {0};
+
+    int16_t len = (_config->readTime)? 3:0;
+ 
+    StatusType rslt = reg->BMIGetRegs(Accel::reg::BMI160_ACCEL_DATA_ADDR, dataArray, 6 + len);
+    if (rslt != BMI160_OK) return rslt;
+    
+    out->x = static_cast<int16_t>((dataArray[1] << 8) | dataArray[0]); // x axis data
+    out->y = static_cast<int16_t>((dataArray[3] << 8) | dataArray[2]); // y axis data
+    out->z = static_cast<int16_t>((dataArray[5] << 8) | dataArray[4]); // z axis data
+
+    out->sensorTime = (_config->readTime)
+        ? (static_cast<uint32_t>(dataArray[6])
+         | static_cast<uint32_t>(dataArray[7]) << 8
+         | static_cast<uint32_t>(dataArray[8]) << 16)
+        : 0;
+           
+    return rslt;
+}
+
 StatusType GyroStrategy::_prepareBuffer(uint8_t * data,uint8_t adress ){
     StatusType rslt = reg->BMIGetRegs(adress, data, 2);
     if (rslt != BMI160_OK)
@@ -269,6 +291,10 @@ StatusType GyroStrategy::_prepareBuffer(uint8_t * data,uint8_t adress ){
 
 }
 
+StatusType GyroStrategy::readData(SensorData * out){
+
+}
+
 
 
 //  ------Shared API for each interrupt--------
@@ -281,10 +307,6 @@ StatusType IntEvent::configureInt(Interrupt event,Route route ){
 
 }
 
-StatusType IntEvent::configureDataReady(INTPin pin){
-
-
-}
 
 
 read::status* Interrupt::getStatus(){
@@ -1080,31 +1102,25 @@ bool IntSettingHandler::_checkMotions(h::IntInfo info, h::IntInfo * newInfo){
 return true;
 }
 
-StatusType StatusReader::readInterruptState(uint8_t data[3]){
+StatusType StatusReader::readInterruptState(fifoRead &data){
     namespace r= read;
 
     StatusType rslt;
 
- 
-        if (_statusInt[r::BMI160_INT_STATUS_0])
-        {
-            rslt = reg->BMIGetRegs(BMI160_INT_STATUS_ADDR, &data[0], 1);
-
+        if (_statusInt[r::BMI160_INT_STATUS_0]){
+            rslt = reg->BMIGetRegs(BMI160_INT_STATUS_ADDR, &data.status0, 1);
+            if (rslt != BMI160_OK) return;
         }
-
-        if (_statusInt[r::BMI160_INT_STATUS_1])
-        {
-            rslt = reg->BMIGetRegs(BMI160_INT_STATUS_ADDR + 1, &data[1], 1);
+        if (_statusInt[r::BMI160_INT_STATUS_1]){
+            rslt = reg->BMIGetRegs(BMI160_INT_STATUS_ADDR + 1, &data.status1, 1);
+            if (rslt != BMI160_OK) return;
         }
-
-        if (_statusInt[r::BMI160_INT_STATUS_2])
-        {
-            rslt = reg->BMIGetRegs(BMI160_INT_STATUS_ADDR + 2, &data[2], 1);
+        if (_statusInt[r::BMI160_INT_STATUS_2]){
+            rslt = reg->BMIGetRegs(BMI160_INT_STATUS_ADDR + 2, &data.status2, 1);
+            if (rslt != BMI160_OK) return;
         }
-
-        if (_statusInt[r::BMI160_INT_STATUS_3])
-        {
-            rslt = reg->BMIGetRegs(BMI160_INT_STATUS_ADDR + 3, &data[3], 1);
+        if (_statusInt[r::BMI160_INT_STATUS_3]){
+            rslt = reg->BMIGetRegs(BMI160_INT_STATUS_ADDR + 3, &data.status3, 1);
         }
     
 
@@ -1115,6 +1131,12 @@ StatusType StatusReader::readInterruptState(uint8_t data[3]){
 void StatusReader::updateStatusInt(read::status* status){
     _statusInt[*status] =true;
     
+}
+
+StatusType StatusReader::readSensorData(SensorStrategy* strategy){
+    SensorData out;
+    strategy->readData(&out);
+
 }
 
 // ----------FIFO handling --------------
@@ -1140,14 +1162,14 @@ StatusType FIFOHandling::setFIFOConfig(uint8_t config, uint8_t enable){
     rslt = reg->BMIGetRegs(regAddr, &data, fifo::BMI160_ONE);
     if (rslt != BMI160_OK) return rslt;
                 
-    // /* extract fifo header enabled status */
-    // dev->fifo->fifo_header_enable = data & fifo::BMI160_FIFO_HEAD_ENABLE;
+    /* extract fifo header enabled status */
+    _info->fifoHeaderEnable = data & fifo::BMI160_FIFO_HEAD_ENABLE;
 
-    // /* extract accel/gyr/aux. data enabled status */
-    // dev->fifo->fifo_data_enable = data & fifo::BMI160_FIFO_M_G_A_ENABLE;
+    /* extract accel/gyr/aux. data enabled status */
+    _info->fifoDataEnable = data & fifo::BMI160_FIFO_M_G_A_ENABLE;
 
-    // /* extract fifo sensor time enabled status */
-    // dev->fifo->fifo_time_enable = data & fifo::BMI160_FIFO_TIME_ENABLE;
+    /* extract fifo sensor time enabled status */
+    _info->fifoTimeEnable = data & fifo::BMI160_FIFO_TIME_ENABLE;
                 
         
     return rslt;
@@ -1173,5 +1195,51 @@ StatusType FIFOHandling::_setDown(uint8_t fifoDown){
     data = data | fifoDown;
     rslt = reg->BMISetRegs(reg_addr, &data, fifo::BMI160_ONE);
          
+    return rslt;
+}
+
+StatusType FIFOHandling::_getByteCounter(uint16_t * bytes){
+   
+    uint8_t data[2];
+    uint8_t addr = fifo::BMI160_FIFO_LENGTH_ADDR;
+
+    StatusType rslt = reg->BMIGetRegs(addr, data, 2);
+    if (rslt != BMI160_OK) return rslt;
+    data[1] = data[1] & fifo::BMI160_FIFO_BYTE_COUNTER_MASK;
+
+    /* Available data in FIFO is stored in bytes_to_read*/
+    *bytes = (((uint16_t)data[1] << 8) | ((uint16_t)data[0]));
+
+    return rslt;
+}
+
+StatusType FIFOHandling::getFIFOData(){
+   
+    uint16_t bytes_to_read = 0;
+    uint16_t user_fifo_len = 0;
+
+   
+    // reset_fifo_data_structure(dev);
+
+        /* get current FIFO fill-level*/
+    StatusType rslt = _getByteCounter(&bytes_to_read);
+    if (rslt != BMI160_OK) return rslt;
+        
+    // user_fifo_len = dev->fifo->length;
+    if ((_info->length > bytes_to_read)){
+                //  Handling the case where user requests
+                //   more data than available in FIFO 
+        _info->length = bytes_to_read;
+    }
+
+    if ((_info->fifoTimeEnable == fifo::BMI160_FIFO_TIME_ENABLE) &&
+        (bytes_to_read + fifo::BMI160_FIFO_BYTES_OVERREAD <= user_fifo_len)){
+                /* Handling case of sensor time availability*/
+                _info->length = _info->length + fifo::BMI160_FIFO_BYTES_OVERREAD;
+    }
+
+            /* read only the filled bytes in the FIFO Buffer */
+    rslt = reg->BMIGetRegs(fifo::BMI160_FIFO_DATA_ADDR, dev->fifo->data, dev->fifo->length);
+        
     return rslt;
 }

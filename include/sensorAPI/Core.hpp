@@ -65,8 +65,9 @@ class FIFOHandling{
 
     private:
         StatusType _setDown(uint8_t fifoDown);
-        StatusType _getByteCounter();
+        StatusType _getByteCounter(uint16_t  * bytes);
         StatusType _flush();
+        FIFOInfo * _info;
         Register* reg;
         
 
@@ -80,7 +81,7 @@ class IntEvent{  // public abstract interface for assembling and reading interru
 
         
         StatusType configureInt(Interrupt event,Route route);
-        StatusType configureDataReady(INTPin pin );
+      
     private:
        StatusReader _reader;
        IntSettingHandler _handler;
@@ -102,41 +103,41 @@ class IntSettingHandler{ // class for checking availibity binding between interr
 
 class SensorStrategy{ // strategy for providing standart interface for sensors
     public:
-        virtual SensorData readData();
+        virtual StatusType readData(SensorData* out);
         virtual StatusType init();
     protected:
         StatusType _setConfig(uint8_t configAdress,  uint8_t rangeAdress);
         virtual StatusType _prepareBuffer(uint8_t *data,  uint8_t adress);
         StatusType _processBitSetting(uint8_t *data, uint8_t mask,  uint8_t threshold, uint8_t settingValue);
         Register * reg;
+        SensorConfig * _config;
 };
 
 class AccelStrategy: SensorStrategy{
     public:
-        SensorData readData() override;
+        StatusType readData(SensorData* out) override;
         StatusType init() override;
     private:
         StatusType _prepareBuffer(uint8_t * data, uint8_t adress) override;
 };
 class GyroStrategy:SensorStrategy{
     public:
-        SensorData readData() override;
+        StatusType readData(SensorData* out) override;
         StatusType init() override;
     private:
         StatusType _prepareBuffer(uint8_t * data, uint8_t adress) override;
 
-}
+};
 
 
 class StatusReader{ // reading register centralized system 
     public:
         void updateStatusInt(read::status *status);
-        StatusType readInterruptState(uint8_t data[3]);
-        StatusType readSensorData(SensorFactory *factory);
+        StatusType readInterruptState(fifoRead &data);
+        StatusType readSensorData(SensorStrategy *factory);
 
     private:
         Register* reg;
-        FIFOHandling _fifo;
         std::map<read::status, bool> _statusInt;
   
 

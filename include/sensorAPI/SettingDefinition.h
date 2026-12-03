@@ -25,9 +25,12 @@ struct SensorConfig{
 };
 
 struct SensorData{
-    std::array<int16_t,3> gyro;
-    std::array<int16_t,3> accel;
+    // std::array<int16_t,3> gyro;
+    // std::array<int16_t,3> accel;
     uint32_t sensorTime;
+    int16_t x;
+    int16_t y;
+    int16_t z;
 
 
 };
@@ -252,16 +255,23 @@ struct INTPinConfig{
     Latch latch = Latch::None;
 
 
-    };
+};
 
 struct RegBit{
     uint8_t reg;
     uint8_t mask;
-        };
+};
+
+struct fifoRead{
+    uint8_t status0;
+    uint8_t status1;
+    uint8_t status2;
+    uint8_t status3;
+
+};
 
 struct FIFOInfo{
-    uint8_t *data;
-
+ 
     /*! While calling the API  "bmi160_get_fifo_data" , length stores
      *  number of bytes in FIFO to be read (specified by user as input)
      *  and after execution of the API ,number of FIFO data bytes
@@ -276,7 +286,7 @@ struct FIFOInfo{
      * sensor data or both in FIFO */
     uint8_t fifoDataEnable;
     /*! Will be equal to length when no more frames are there to parse */
-    uint16_t acceByteStartiIdx;
+    uint16_t acceByteStartIdx;
     /*! Will be equal to length when no more frames are there to parse */
     uint16_t gyroByteStartIdx;
     /*! Will be equal to length when no more frames are there to parse */
