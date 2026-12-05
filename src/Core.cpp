@@ -108,25 +108,19 @@ StatusType Register::BMIGetRegs(uint8_t reg_addr, uint8_t *data, uint16_t len){ 
     StatusType rslt = BMI160_OK;
     uint8_t count = 0;
 
-    if (len == 0)
-    {
-        rslt = BMI160_E_READ_WRITE_LENGTH_INVALID;
-    }
-    else
-    {
+    if (len == 0) return BMI160_E_READ_WRITE_LENGTH_INVALID;
+    
+    
+    
         /* Configuring reg_addr for SPI Interface */
-        if (this->_setting->interface== BMI160_SPI_INTF)
-        {
-            reg_addr = (reg_addr & BMI160_SPI_WR_MASK);
-        }
-        if ((this->_setting->prev_accel_cfg->power == BMI160_ACCEL_NORMAL_MODE) ||(this->_setting->prev_gyro_cfg->power == BMI160_GYRO_NORMAL_MODE))
-        {
+    if (this->_setting->interface== BMI160_SPI_INTF) reg_addr = (reg_addr & BMI160_SPI_WR_MASK);
+        
+    if ((_setting->accelConfig.power == Accel::powerMode::BMI160_ACCEL_NORMAL_MODE) ||(_setting->gyroConfig.power == Gyro::powerMode::BMI160_GYRO_NORMAL_MODE)){
             rslt = write(this->_setting->id, reg_addr, data, len);
             /* Kindly refer bmi160 data sheet section 3.2.4 */
             delay(1);
-        }
-        else
-        {
+    }
+    else{
             /*Burst write is not allowed in
              * suspend & low power mode */
             for (; count < len; count++)
@@ -136,12 +130,6 @@ StatusType Register::BMIGetRegs(uint8_t reg_addr, uint8_t *data, uint16_t len){ 
                 /* Kindly refer bmi160 data sheet section 3.2.4 */
                 delay(1);
             }
-        }
-
-        if (rslt != BMI160_OK)
-        {
-            rslt = BMI160_E_COM_FAIL;
-        }
     }
 
     return rslt;
@@ -186,7 +174,7 @@ StatusType Register ::write(uint8_t dev_addr, uint8_t reg_addr, uint8_t *read_da
 }
 
 void Register::delay(uint32_t ms){
-    usleep(mx*1000);
+    usleep(ms*1000);
 }
 
 
@@ -209,55 +197,26 @@ StatusType SensorStrategy :: _setConfig(uint8_t configAdress, uint8_t rangeAdres
     return rslt;
 }
 
+constexpr uint8_t maskPos(uint8_t mask){
+    return mask ? static_cast<uint8_t>(__builtin_ctz(mask)) : 0; }
 
-StatusType SensorStrategy::_processBitSetting(uint8_t *data, const uint8_t mask, const uint8_t threshold, uint8_t settingsValue){
-    StatusType rslt = BMI160_OK;
-    uint8_t temp = 0;
-    uint8_t odr = 0;
-
+    StatusType SensorStrategy::_processBitSetting(uint8_t *data, const uint8_t mask, const uint8_t threshold, uint8_t settingsValue){
+ 
     if (settingsValue <= threshold)
     {
-        
-        odr = (uint8_t)settingsValue;
-        temp = (*data & ~mask);
-
-         
-        if (settingsValue ==) *data = temp | ((odr << 4) & mask); // for bandwidth bytes have to be moved
-        else *data = temp | (odr & mask);
-            
-        
-    }
-    else
-    {
-        rslt = BMI160_E_OUT_OF_RANGE;
+        *data = helper::setField(*data, mask, maskPos(mask), settingsValue);
+        return BMI160_OK;             
     }
 
-    return rslt;
+        return  BMI160_E_OUT_OF_RANGE;
 }
 
-StatusType AccelStrategy::_prepareBuffer(uint8_t * data,uint8_t adress){
-   StatusType rslt = reg->BMIGetRegs(adress, data, 2);
-    if (rslt != BMI160_OK)
-        return rslt;
-        rslt = _processBitSetting(&data[0],Accel::mask::BMI160_ACCEL_ODR_MASK,Accel::dataRate::BMI160_ACCEL_ODR_1600HZ, this->_setting.accelConfig.outputDataRange);
-        if (rslt != BMI160_OK)
-            return rslt;
-       
-        rslt = _processBitSetting(&data[0],Accel::mask::BMI160_ACCEL_RANGE_MASK,Accel::range::BMI160_ACCEL_RANGE_16G, this->_setting.accelConfig.rate);
-        if (rslt != BMI160_OK)
-            return rslt;    
-        rslt = _processBitSetting(&data[1],Accel::mask::BMI160_ACCEL_BW_MASK,Accel::bandWidth::BMI160_ACCEL_BW_RES_AVG128, this->_setting.accelConfig.bandwidth);
-         
-        return rslt;
-}
+StatusType SensorStrategy ::_readBufferData(SensorData* out, const int16_t size, uint8_t adress ){
+    std::vector<uint8_t> dataArray(size);
 
-StatusType AccelStrategy::readData(SensorData* out){
-    
-    uint8_t dataArray[9] = {0};
-
-    int16_t len = (_config->readTime)? 3:0;
+    int16_t len = (_config->readTime)? size:6;
  
-    StatusType rslt = reg->BMIGetRegs(Accel::reg::BMI160_ACCEL_DATA_ADDR, dataArray, 6 + len);
+    StatusType rslt = reg->BMIGetRegs(adress, dataArray.data(), len);
     if (rslt != BMI160_OK) return rslt;
     
     out->x = static_cast<int16_t>((dataArray[1] << 8) | dataArray[0]); // x axis data
@@ -271,7 +230,91 @@ StatusType AccelStrategy::readData(SensorData* out){
         : 0;
            
     return rslt;
+
 }
+
+StatusType AccelStrategy::_prepareBuffer(uint8_t * data,uint8_t adress){
+   StatusType rslt = reg->BMIGetRegs(adress, data, 2);
+    if (rslt != BMI160_OK)
+        return rslt;
+        rslt = _processBitSetting(&data[0],Accel::mask::BMI160_ACCEL_ODR_MASK,Accel::dataRate::BMI160_ACCEL_ODR_1600HZ, _config->outputDataRange);
+        if (rslt != BMI160_OK)
+            return rslt;
+       
+        rslt = _processBitSetting(&data[0],Accel::mask::BMI160_ACCEL_RANGE_MASK,Accel::range::BMI160_ACCEL_RANGE_16G, _config->rate);
+        if (rslt != BMI160_OK)
+            return rslt;    
+        rslt = _processBitSetting(&data[1],Accel::mask::BMI160_ACCEL_BW_MASK,Accel::bandWidth::BMI160_ACCEL_BW_RES_AVG128, _config->bandwidth);
+         
+        return rslt;
+}
+
+StatusType AccelStrategy::_processUnderSampling(uint8_t * data){
+  
+    uint8_t temp = 0;
+    uint8_t preFilter[2] = { 0 };
+
+    uint8_t disable = (_config->power == Accel::powerMode::BMI160_ACCEL_LOWPOWER_MODE ) ? 1:0;
+
+    StatusType rslt = reg->BMIGetRegs(Accel::reg::BMI160_ACCEL_CONFIG_ADDR, data, disable);
+    if (rslt != BMI160_OK) return rslt;
+ 
+    *data = helper::setField(*data,Accel::mask::BMI160_ACCEL_UNDERSAMPLING_MASK,7,1);
+
+    rslt = reg->BMISetRegs(Accel::reg::BMI160_ACCEL_CONFIG_ADDR, data, 1);
+    if (rslt != BMI160_OK) return rslt;
+
+    rslt   = reg->BMISetRegs(BMI160_INT_DATA_0_ADDR, preFilter, 2);
+            
+        
+    if (*data & BMI160_ACCEL_UNDERSAMPLING_MASK)
+    {
+        temp = *data & ~BMI160_ACCEL_UNDERSAMPLING_MASK;
+
+            /* Disable under-sampling parameter if already enabled */
+        *data = temp;
+
+            /* Write data */
+        rslt = reg->BMISetRegs(Accel::reg::BMI160_ACCEL_CONFIG_ADDR, data, 1);
+    }
+    
+
+    return rslt;
+}
+StatusType AccelStrategy::_setPower(){
+   
+    uint8_t data = 0;
+    StatusType rslt;
+
+    if  (_config->power == Accel::powerMode::BMI160_ACCEL_LOWPOWER_MODE) rslt = _processUnderSampling(&data);
+    if (rslt != BMI160_OK) return rslt;
+            
+    // Write accel power 
+    rslt = reg->BMISetRegs(BMI160_COMMAND_REG_ADDR, &_config->power, 1);
+
+                //  Add delay of 3.8 ms - refer data sheet table 24
+    if (_cachedPower == Accel::powerMode::BMI160_ACCEL_SUSPEND_MODE) reg->delay(BMI160_ACCEL_DELAY_MS);
+
+    _cachedPower= _config->power;
+            
+    return rslt;
+    
+}
+
+StatusType AccelStrategy::init(){
+    uint8_t data[2] ={0};
+    StatusType rslt=_prepareBuffer(data,Accel::reg::BMI160_ACCEL_CONFIG_ADDR);
+    if (rslt != BMI160_OK) return rslt;
+    rslt = reg->BMISetRegs(Accel::reg::BMI160_ACCEL_CONFIG_ADDR, data,2);
+    return rslt;
+
+}
+
+StatusType AccelStrategy::readData(SensorData* out){
+    
+  return _readBufferData(out,9,Accel::reg::BMI160_ACCEL_DATA_ADDR);
+}
+
 
 StatusType GyroStrategy::_prepareBuffer(uint8_t * data,uint8_t adress ){
     StatusType rslt = reg->BMIGetRegs(adress, data, 2);
@@ -279,19 +322,49 @@ StatusType GyroStrategy::_prepareBuffer(uint8_t * data,uint8_t adress ){
         return rslt;
 
 
-    rslt = _processBitSetting(&data[0],Gyro::mask::BMI160_GYRO_ODR_MASK,Gyro::dataRate::BMI160_GYRO_ODR_3200HZ, this->_setting.gyroConfig.outputDataRange);
+    rslt = _processBitSetting(&data[0],Gyro::mask::BMI160_GYRO_ODR_MASK,Gyro::dataRate::BMI160_GYRO_ODR_3200HZ, _config->outputDataRange);
     if (rslt != BMI160_OK)
         return rslt;
        
-    rslt = _processBitSetting(&data[0],Gyro::mask::BMI160_GYRO_RANGE_MASK,Gyro::range::BMI160_GYRO_RANGE_125_DPS, this->_setting.gyroConfig.rate);
+    rslt = _processBitSetting(&data[0],Gyro::mask::BMI160_GYRO_RANGE_MASK,Gyro::range::BMI160_GYRO_RANGE_125_DPS, _config->rate);
     if (rslt != BMI160_OK)
         return rslt;    
-    rslt = _processBitSetting(&data[1],Gyro::mask::BMI160_GYRO_BW_MASK,Gyro::bandWidth::BMI160_GYRO_BW_NORMAL_MODE, this->_setting.gyroConfig.bandwidth);
+    rslt = _processBitSetting(&data[1],Gyro::mask::BMI160_GYRO_BW_MASK,Gyro::bandWidth::BMI160_GYRO_BW_NORMAL_MODE, _config->bandwidth);
          
 
 }
 
+StatusType GyroStrategy::_setPower(){ // write power mode for gyro
+           StatusType rslt = reg->BMISetRegs(BMI160_COMMAND_REG_ADDR, &_config->power, 1);
+            if (_cachedPower == Gyro::powerMode::BMI160_GYRO_SUSPEND_MODE)
+            {
+                // Delay of 80 ms - datasheet Table 24 
+                reg->delay(BMI160_GYRO_DELAY_MS);
+            }
+            else if ((_cachedPower == Gyro::powerMode::BMI160_GYRO_FASTSTARTUP_MODE) &&(_config->power == Gyro::powerMode::BMI160_GYRO_NORMAL_MODE)){
+                //  This delay is required for transition from
+                //   fast-startup mode to normal mode - datasheet Table 3 
+                reg->delay(10);
+            }
+   
+            _cachedPower = _config->power;
+ 
+
+    return rslt;
+
+}
+StatusType GyroStrategy ::init(){
+    uint8_t data[2] ={0};
+    StatusType rslt=_prepareBuffer(data,Gyro::reg::BMI160_GYRO_CONFIG_ADDR);
+    if (rslt != BMI160_OK) return rslt;
+    rslt = reg->BMISetRegs(Gyro::reg::BMI160_GYRO_CONFIG_ADDR, data,2);
+    return rslt;
+
+}
+
 StatusType GyroStrategy::readData(SensorData * out){
+   
+    return _readBufferData(out,15,Gyro::reg::BMI160_GYRO_DATA_ADDR);
 
 }
 
@@ -299,15 +372,13 @@ StatusType GyroStrategy::readData(SensorData * out){
 
 //  ------Shared API for each interrupt--------
 
-StatusType IntEvent::configureInt(Interrupt event,Route route ){
-    _handler.control(event.getPinInfo());
-    _reader.updateStatusInt(event.getStatus());
-    event.configureInt(route);
+StatusType IntEvent::configureInt(Interrupt *event,Route route ){
+    _handler.control(event->getPinInfo());
+    _reader.updateStatusInt(event->getStatus());
+    StatusType rslt=event->configureInt(route);
+    return rslt;
     
-
 }
-
-
 
 read::status* Interrupt::getStatus(){
     return &status;
@@ -398,13 +469,13 @@ StatusType SystemInterrupt::_mapHardwareInterrupt(BaseDescriptor * des, Route ro
 }
 
 StatusType SystemInterrupt ::configureInt(Route route){
-    BaseDescriptor *des = this->_describe();
-    StatusType rslt = this->_enableEvent(des);
+   
+    StatusType rslt = this->_enableEvent(_des);
 
     if (rslt != BMI160_OK) return rslt;
     rslt = _pins.setIntSignal(route);
     if (rslt != BMI160_OK) return rslt;
-    rslt = _mapHardwareInterrupt(des, route);
+    rslt = _mapHardwareInterrupt(_des, route);
 
     return rslt;
 
@@ -430,16 +501,16 @@ StatusType PosInterrupt::_enableEvent(BaseDescriptor* des){
 }
 StatusType PosInterrupt::configureInt(Route route){ // default configuration for positional interrupt
     
-    PositionDescriptor * des = this->_describe();
-    StatusType rslt =this->_enableEvent(des);
+   
+    StatusType rslt =this->_enableEvent(_des);
     if (rslt != BMI160_OK) return rslt;
     rslt = _pins.setIntSignal(route);
     if (rslt != BMI160_OK) return rslt;
-    rslt=this->_mapFeatureInterrupt(des,route);
+    rslt=this->_mapFeatureInterrupt(_des,route);
     if (rslt != BMI160_OK) return rslt;
-    rslt = this->_setSource(des);
+    rslt = this->_setSource(_des);
     if (rslt != BMI160_OK) return rslt;
-    rslt = this->_setDuration(des);
+    rslt = this->_setDuration(_des);
     // Register * r = new Register();
     // IntEvent* e = new IntEvent(r);
     // e->configureInt( NoMotion(r),Route::Both);
@@ -450,16 +521,15 @@ StatusType PosInterrupt::configureInt(Route route){ // default configuration for
 
 StatusType SourceInterrupt::configureInt(Route route){
 
-    SourceDescriptor * des = this->_describe();
-    StatusType rslt =this->_enableEvent(des);
+    StatusType rslt =this->_enableEvent(_des);
     if (rslt != BMI160_OK) return rslt;
     rslt = _pins.setIntSignal(route);
     if (rslt != BMI160_OK) return rslt;
-    rslt=this->_mapFeatureInterrupt(des,route);
+    rslt=this->_mapFeatureInterrupt(_des,route);
     if (rslt != BMI160_OK) return rslt;
-    rslt = this->_setSource(des);
+    rslt = this->_setSource(_des);
     if (rslt != BMI160_OK) return rslt;
-    rslt = this->_setParam(des);
+    rslt = this->_setParam(_des);
 }
 
 StatusType SourceInterrupt::_setSource(SourceDescriptor * des){
@@ -489,23 +559,22 @@ StatusType SourceInterrupt::_setSource(SourceDescriptor * des){
 
 StatusType ModeInterrupt::configureInt(Route route){
 
-    ModeDescriptor* des = this->_describe();
-    StatusType rslt =this->_enableEvent(des);
+    StatusType rslt =this->_enableEvent(_des);
     if (rslt != BMI160_OK) return rslt;
     rslt = _pins.setIntSignal(route);
     if (rslt != BMI160_OK) return rslt;
-    rslt = _mapFeatureInterrupt(des,route);
+    rslt = _mapFeatureInterrupt(_des,route);
     if (rslt != BMI160_OK) return rslt;
-    rslt = _setMode(des);
+    rslt = _setMode(_des);
 
     return rslt;
 
 }
  // ------Descripiting each interrupt ---------
 
-BaseDescriptor*  DataReady ::_describe(){
+void  DataReady ::_describe(){
 
-    return new BaseDescriptor(
+    this->_des = new BaseDescriptor(
         INTAdress::interruptAdress::BMI160_INT_ENABLE_1_ADDR,
         INTAdress::enable::intEn1::BMI160_DATA_RDY_INT_EN_MASK,
         {INTAdress::interruptAdress::BMI160_INT_MAP_1_ADDR, INTAdress::mask::BMI160_INT1_DATA_READY_MASK},
@@ -515,7 +584,7 @@ BaseDescriptor*  DataReady ::_describe(){
 
 }
 
-BaseDescriptor*  NoMotion::_describe(){
+void  NoMotion::_describe(){
     RegBit mask1 ={INTAdress::interruptAdress::BMI160_INT_MAP_0_ADDR,INTAdress::mask::BMI160_INT1_NO_MOTION_MASK};
     RegBit mask2 ={INTAdress::interruptAdress::BMI160_INT_MAP_2_ADDR,INTAdress::mask::BMI160_INT2_NO_MOTION_MASK};
 
@@ -523,7 +592,7 @@ BaseDescriptor*  NoMotion::_describe(){
             | (this->currentEvent.y ? INTAdress::enable::dim::BMI160_Y_INT_EN_MASK : 0)
             | (this->currentEvent.z ? INTAdress::enable::dim::BMI160_Z_INT_EN_MASK : 0);
 
-    return new PositionDescriptor (INTAdress::interruptAdress::BMI160_INT_ENABLE_2_ADDR,
+    this->_des= new PositionDescriptor(INTAdress::interruptAdress::BMI160_INT_ENABLE_2_ADDR,
             axes,
             mask1,
             mask2,
@@ -535,12 +604,12 @@ BaseDescriptor*  NoMotion::_describe(){
     );
 }
 
-BaseDescriptor* SigMotion::_describe(){
+void SigMotion::_describe(){
     RegBit mask1 ={INTAdress::interruptAdress::BMI160_INT_MAP_0_ADDR,INTAdress::mask::BMI160_INT1_NO_MOTION_MASK};
     RegBit mask2 ={INTAdress::interruptAdress::BMI160_INT_MAP_2_ADDR,INTAdress::mask::BMI160_INT2_NO_MOTION_MASK};
 
 
-    return new PositionDescriptor (INTAdress::interruptAdress::BMI160_INT_ENABLE_2_ADDR, 
+    this->_des= new PositionDescriptor(INTAdress::interruptAdress::BMI160_INT_ENABLE_2_ADDR, 
         INTAdress::enable::intEn0::BMI160_SIG_MOTION_INT_EN_MASK,
             mask1,
             mask2,
@@ -554,7 +623,7 @@ BaseDescriptor* SigMotion::_describe(){
 
 }
 
-BaseDescriptor* AnyMotion::_describe(){
+void AnyMotion::_describe(){
 
     RegBit mask1 ={INTAdress::interruptAdress::BMI160_INT_MAP_0_ADDR,INTAdress::mask::BMI160_INT1_NO_MOTION_MASK};
     RegBit mask2 ={INTAdress::interruptAdress::BMI160_INT_MAP_2_ADDR,INTAdress::mask::BMI160_INT2_NO_MOTION_MASK};
@@ -563,7 +632,7 @@ BaseDescriptor* AnyMotion::_describe(){
             | (this->currentEvent.y ? INTAdress::enable::dim::BMI160_Y_INT_EN_MASK : 0)
             | (this->currentEvent.z ? INTAdress::enable::dim::BMI160_Z_INT_EN_MASK : 0);
 
-    return new PositionDescriptor( INTAdress::interruptAdress::BMI160_INT_ENABLE_2_ADDR, 
+    this->_des  = new PositionDescriptor( INTAdress::interruptAdress::BMI160_INT_ENABLE_2_ADDR, 
             axes,
             mask1,
             mask2,
@@ -576,9 +645,9 @@ BaseDescriptor* AnyMotion::_describe(){
 
 }
 
-BaseDescriptor*  StepDetect ::_describe(){
+void  StepDetect ::_describe(){
 
- return new ModeDescriptor( 
+this->_des=new ModeDescriptor( 
         INTAdress::interruptAdress::BMI160_INT_ENABLE_2_ADDR, INTAdress::enable::intEn2::BMI160_STEP_DETECT_INT_EN_MASK,
         {INTAdress::interruptAdress::BMI160_INT_MAP_0_ADDR, INTAdress::mask::BMI160_INT1_LOW_STEP_DETECT_MASK},
         {INTAdress::interruptAdress::BMI160_INT_MAP_2_ADDR, INTAdress::mask::BMI160_INT2_LOW_STEP_DETECT_MASK},
@@ -589,9 +658,8 @@ BaseDescriptor*  StepDetect ::_describe(){
 
 }
 
-BaseDescriptor * Orient::_describe(){
-
-    return new ModeDescriptor(
+void Orient::_describe(){
+this->_des = new  ModeDescriptor(
         INTAdress::interruptAdress::BMI160_INT_ENABLE_0_ADDR,INTAdress::enable::intEn0::BMI160_ORIENT_INT_EN_MASK,
         {INTAdress::interruptAdress::BMI160_INT_MAP_0_ADDR, INTAdress::mask::BMI160_INT1_ORIENT_MASK},
         {INTAdress::interruptAdress::BMI160_INT_MAP_2_ADDR, INTAdress::mask::BMI160_INT2_ORIENT_MASK},
@@ -601,7 +669,7 @@ BaseDescriptor * Orient::_describe(){
 
 }
 
-BaseDescriptor* Tap::_describe(){
+void Tap::_describe(){
     const uint8_t tap = this->currentEvent.double_tap ? INTAdress::enable::intEn0::BMI160_DOUBLE_TAP_INT_EN_MASK : INTAdress::enable::intEn0::BMI160_SINGLE_TAP_INT_EN_MASK;
     RegBit single1 = {INTAdress::interruptAdress::BMI160_INT_MAP_0_ADDR, INTAdress::mask::BMI160_INT1_DOUBLE_TAP_MASK};
     RegBit double1 ={INTAdress::interruptAdress::BMI160_INT_MAP_0_ADDR, INTAdress::mask::BMI160_INT1_DOUBLE_TAP_MASK};
@@ -613,7 +681,7 @@ BaseDescriptor* Tap::_describe(){
     RegBit map2 = this->currentEvent.double_tap? single2:double2;
 
     const uint8_t enablePos = this->currentEvent.double_tap ? INTAdress::pos::doubleTapEnable  :INTAdress::pos::singleTapEnable;
-    return new PositionDescriptor(
+   this->_des = new  PositionDescriptor(
         INTAdress::interruptAdress::BMI160_INT_ENABLE_0_ADDR,
         tap,
         map1,
@@ -626,8 +694,8 @@ BaseDescriptor* Tap::_describe(){
     );
 }
 
-BaseDescriptor * Flat::_describe(){
-    return new ModeDescriptor(
+void Flat::_describe(){
+   this->_des= new ModeDescriptor(
         INTAdress::interruptAdress::BMI160_INT_ENABLE_0_ADDR,INTAdress::enable::intEn0::BMI160_FLAT_INT_EN_MASK,      
         {INTAdress::interruptAdress::BMI160_INT_MAP_0_ADDR, INTAdress::mask::BMI160_INT1_FLAT_MASK},   
         {INTAdress::interruptAdress::BMI160_INT_MAP_2_ADDR, INTAdress::mask::BMI160_INT2_FLAT_MASK}, 
@@ -637,8 +705,8 @@ BaseDescriptor * Flat::_describe(){
     );
 }
 
-BaseDescriptor * LowG::_describe(){
-    return new SourceDescriptor(
+void LowG::_describe(){
+    this->_des= new SourceDescriptor(
         INTAdress::interruptAdress::BMI160_INT_ENABLE_1_ADDR, INTAdress::enable::intEn1::BMI160_LOW_G_INT_EN_MASK, 
         {INTAdress::interruptAdress::BMI160_INT_MAP_0_ADDR, INTAdress::mask::BMI160_INT1_LOW_G_MASK},   
         {INTAdress::interruptAdress::BMI160_INT_MAP_2_ADDR, INTAdress::mask::BMI160_INT2_LOW_G_MASK}, 
@@ -648,11 +716,11 @@ BaseDescriptor * LowG::_describe(){
 
     );
 }
-BaseDescriptor * HighG::_describe(){
+void HighG::_describe(){
     const uint8_t axes = (this->currentEvent.x ? INTAdress::enable::dim::BMI160_X_INT_EN_MASK : 0)
             | (this->currentEvent.y ? INTAdress::enable::dim::BMI160_Y_INT_EN_MASK : 0)
             | (this->currentEvent.z ? INTAdress::enable::dim::BMI160_Z_INT_EN_MASK : 0);
-    return new SourceDescriptor(
+    this->_des= new SourceDescriptor(
         INTAdress::interruptAdress::BMI160_INT_ENABLE_1_ADDR,
         axes,
         {INTAdress::interruptAdress::BMI160_INT_MAP_0_ADDR, INTAdress::mask::BMI160_INT1_HIGH_G_MASK},   
@@ -663,8 +731,8 @@ BaseDescriptor * HighG::_describe(){
     );
 }
 
-BaseDescriptor * FIFOFull::_describe(){
-    return new BaseDescriptor(
+void FIFOFull::_describe(){
+    this->_des = new BaseDescriptor(
         INTAdress::interruptAdress::BMI160_INT_ENABLE_1_ADDR,
         fifo::BMI160_FIFO_FULL_INT_MASK,
         {INTAdress::interruptAdress::BMI160_INT_MAP_1_ADDR, INTAdress::mask::BMI160_INT1_FIFO_FULL_MASK},   // 0x20
@@ -673,8 +741,8 @@ BaseDescriptor * FIFOFull::_describe(){
     );
 }
 
-BaseDescriptor * FIFOWatermark::_describe(){
-    return new BaseDescriptor(
+void FIFOWatermark::_describe(){
+    this->_des= new BaseDescriptor(
         INTAdress::interruptAdress::BMI160_INT_ENABLE_1_ADDR,
         fifo::BMI160_FIFO_WTM_INT_MASK  ,
         {INTAdress::interruptAdress::BMI160_INT_MAP_1_ADDR, INTAdress::mask::BMI160_INT1_FIFO_WM_MASK},   // 0x20
@@ -1213,7 +1281,7 @@ StatusType FIFOHandling::_getByteCounter(uint16_t * bytes){
     return rslt;
 }
 
-StatusType FIFOHandling::getFIFOData(){
+StatusType FIFOHandling::getFIFOData(uint8_t * data){
    
     uint16_t bytes_to_read = 0;
     uint16_t user_fifo_len = 0;
@@ -1239,7 +1307,7 @@ StatusType FIFOHandling::getFIFOData(){
     }
 
             /* read only the filled bytes in the FIFO Buffer */
-    rslt = reg->BMIGetRegs(fifo::BMI160_FIFO_DATA_ADDR, dev->fifo->data, dev->fifo->length);
+    rslt = reg->BMIGetRegs(fifo::BMI160_FIFO_DATA_ADDR, data, _info->length);
         
     return rslt;
 }

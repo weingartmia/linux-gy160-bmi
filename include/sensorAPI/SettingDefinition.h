@@ -15,12 +15,30 @@
 
 
 
+namespace sensor{
+    enum class  powerModAccel : uint8_t{
+        normal = Accel::powerMode::BMI160_ACCEL_NORMAL_MODE,
+        lowPower =Accel::powerMode::BMI160_ACCEL_LOWPOWER_MODE,
+        suspend =Accel::powerMode::BMI160_ACCEL_SUSPEND_MODE
+
+
+    };
+
+    enum class powerModeGyro : uint8_t{
+        normal = Gyro::powerMode::BMI160_GYRO_NORMAL_MODE,
+        fastStartUp =Gyro::powerMode::BMI160_GYRO_FASTSTARTUP_MODE,
+        suspend =Gyro::powerMode::BMI160_GYRO_SUSPEND_MODE
+
+    };
+}
+
 
 struct SensorConfig{
     uint8_t power;
     uint8_t outputDataRange;
     uint8_t rate;
     uint8_t bandwidth;
+    bool readTime = true;
 
 };
 
@@ -52,8 +70,8 @@ namespace event {
     struct SigMotion { // shares the any-motion output
         uint8_t   thresholdMG = 20;// same as no motion threshold values 
         
-        SigSkip  skip  = S3;
-        SigProof proof = S0_25;
+        SigSkip  skip  = SigSkip::S3;
+        SigProof proof = SigProof::S0_25;
     };
     struct AnyMotion  { 
         uint8_t duration = 2;
@@ -158,14 +176,14 @@ namespace event {
 
   
         // description for dataready interrupt event
-        // inline Descriptor describe(const DataReady&) {
+        // Descriptor describe(const DataReady&) {
         //     return {{INTAdress::interruptAdress::BMI160_INT_ENABLE_1_ADDR, INTAdress::enable::intEn1::BMI160_DATA_RDY_INT_EN_MASK},
         //     {INTAdress::interruptAdress::BMI160_INT_MAP_1_ADDR, INTAdress::mask::BMI160_INT1_DATA_READY_MASK},
         //     {INTAdress::interruptAdress::BMI160_INT_MAP_1_ADDR, INTAdress::mask::BMI160_INT2_DATA_READY_MASK}};
         // }
 
         // // description for no motion, any motion, sig motion since they are sharing same configuration
-        // inline Descriptor describe(const NoMotion& e) {
+        // Descriptor describe(const NoMotion& e) {
         //     const uint8_t axes = (e.x ? INTAdress::enable::intEn2::BMI160_NO_MOTION_X_INT_EN_MASK : 0)
         //                | (e.y ? INTAdress::enable::intEn2::BMI160_NO_MOTION_Y_INT_EN_MASK : 0)
         //                | (e.z ? INTAdress::enable::intEn2::BMI160_NO_MOTION_Z_INT_EN_MASK : 0);
@@ -174,7 +192,7 @@ namespace event {
         //         {INTAdress::interruptAdress::BMI160_INT_MAP_2_ADDR,INTAdress::mask::BMI160_INT2_NO_MOTION_MASK}};
         // }
         // // description for step detect
-        // inline Descriptor describe(const StepDetect&) {
+        // Descriptor describe(const StepDetect&) {
         //     return {{INTAdress::interruptAdress::BMI160_INT_ENABLE_2_ADDR, INTAdress::enable::intEn2::BMI160_STEP_DETECT_INT_EN_MASK},
         //     {INTAdress::interruptAdress::BMI160_INT_MAP_0_ADDR, INTAdress::mask::BMI160_INT1_LOW_STEP_DETECT_MASK},
         //     {INTAdress::interruptAdress::BMI160_INT_MAP_2_ADDR, INTAdress::mask::BMI160_INT2_LOW_STEP_DETECT_MASK}};
@@ -205,6 +223,51 @@ namespace read{
         infoStatus intStatus3 = { BMI160_INT_STATUS_3, false};
 
     };
+
+    struct StatusBit { uint8_t byte; uint8_t mask; };
+
+// INT_STATUS_0 (data[0])
+    constexpr StatusBit ST_STEP      {0, 0x01};
+    constexpr StatusBit ST_SIG_MOT   {0, 0x02};
+    constexpr StatusBit ST_ANY_MOT   {0, 0x04};
+    constexpr StatusBit ST_DTAP      {0, 0x10};
+    constexpr StatusBit ST_STAP      {0, 0x20};
+    constexpr StatusBit ST_ORIENT    {0, 0x40};
+    constexpr StatusBit ST_FLAT      {0, 0x80};
+
+// INT_STATUS_1 (data[1])
+    constexpr StatusBit ST_HIGH_G    {1, 0x04};
+    constexpr StatusBit ST_LOW_G     {1, 0x08};
+    constexpr StatusBit ST_DRDY      {1, 0x10};
+    constexpr StatusBit ST_FIFO_FULL {1, 0x20};
+    constexpr StatusBit ST_FIFO_WM   {1, 0x40};
+    constexpr StatusBit ST_NO_MOTION {1, 0x80};
+
+// INT_STATUS_2 (data[2])
+    constexpr StatusBit ST_ANYM_FIRST_X {2, 0x01};
+    constexpr StatusBit ST_ANYM_FIRST_Y {2, 0x02};
+    constexpr StatusBit ST_ANYM_FIRST_Z {2, 0x04};
+    constexpr StatusBit ST_ANYM_SIGN    {2, 0x08};   // 1 = negative
+    constexpr StatusBit ST_TAP_FIRST_X  {2, 0x10};
+    constexpr StatusBit ST_TAP_FIRST_Y  {2, 0x20};
+    constexpr StatusBit ST_TAP_FIRST_Z  {2, 0x40};
+    constexpr StatusBit ST_TAP_SIGN     {2, 0x80};   // 1 = negative
+
+    // INT_STATUS_3 (data[3])
+    constexpr StatusBit ST_HIGH_FIRST_X {3, 0x01};
+    constexpr StatusBit ST_HIGH_FIRST_Y {3, 0x02};
+    constexpr StatusBit ST_HIGH_FIRST_Z {3, 0x04};
+    constexpr StatusBit ST_HIGH_SIGN    {3, 0x08};   // 1 = negative
+    constexpr StatusBit ST_ORIENT_XY    {3, 0x30};   // 2 bits
+    constexpr StatusBit ST_ORIENT_Z     {3, 0x40};   // 1 = facing down
+    constexpr StatusBit ST_FLAT_NOW     {3, 0x80};   // 1 = currently flat
+
+
+
+    // struct NoMotion{
+    //     bool fired;
+
+    // }
 }
 
 namespace h{
