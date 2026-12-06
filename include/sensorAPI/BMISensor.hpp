@@ -37,8 +37,8 @@ class BMISensor{
 
     private:
 
-        I2CBus* i2c;
-        SPIBus* spi;
+        Bus* bus;
+        
         FIFOHandling  fifoHandling;
         IntEvent intEvent;
         
@@ -58,14 +58,11 @@ class BMISensor{
         // self tests
        
 
-        protected:
-        // **** Usefull for gyro and accel sensor****
-            Register* reg;
-            Setting _setting;
-            StatusType _setConfig(const uint8_t configAdress, const uint8_t rangeAdress);
-            StatusType _prepareBuffer(uint8_t *data, const uint8_t adress);
-            StatusType _processBitSetting(uint8_t *data, const uint8_t mask, const uint8_t threshold, uint8_t settingValue);
-           
+      
+       
+        Register* reg;
+        Setting _setting;
+      
 
 
             
@@ -73,20 +70,5 @@ class BMISensor{
 };
 
 
-class GyroSensor : public BMISensor{
-    public:
-        uint8_t cachedPower = BMI160_GYRO_SUSPEND_MODE;
-      
-        StatusType setGyroPower();
-
-        
-
-};
-class AccelSensor: public BMISensor{
-    public:
-        uint8_t cachedPower = BMI160_ACCEL_SUSPEND_MODE;
-        StatusType setAccelPower();
-     
-};
 
 #endif

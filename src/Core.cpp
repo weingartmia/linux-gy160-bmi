@@ -77,8 +77,14 @@ BaseDescriptor(enableReg,enableMask,map1,map2,enablePos),
 modeAdress(modeAdress)
 {
 
-}
+};
 
+InterruptOutputDes::InterruptOutputDes(read::StatusBit fired, std::vector<InfoDes> info):
+info(info),
+fired(fired)
+{
+
+};
 
 
 
@@ -257,6 +263,7 @@ StatusType AccelStrategy::_processUnderSampling(uint8_t * data){
     uint8_t disable = (_config->power == Accel::powerMode::BMI160_ACCEL_LOWPOWER_MODE ) ? 1:0;
 
     StatusType rslt = reg->BMIGetRegs(Accel::reg::BMI160_ACCEL_CONFIG_ADDR, data, disable);
+
     if (rslt != BMI160_OK) return rslt;
  
     *data = helper::setField(*data,Accel::mask::BMI160_ACCEL_UNDERSAMPLING_MASK,7,1);
@@ -264,29 +271,17 @@ StatusType AccelStrategy::_processUnderSampling(uint8_t * data){
     rslt = reg->BMISetRegs(Accel::reg::BMI160_ACCEL_CONFIG_ADDR, data, 1);
     if (rslt != BMI160_OK) return rslt;
 
-    rslt   = reg->BMISetRegs(BMI160_INT_DATA_0_ADDR, preFilter, 2);
-            
-        
-    if (*data & BMI160_ACCEL_UNDERSAMPLING_MASK)
-    {
-        temp = *data & ~BMI160_ACCEL_UNDERSAMPLING_MASK;
+   if (_config->power == Accel::powerMode::BMI160_ACCEL_LOWPOWER_MODE) return reg->BMISetRegs(INTAdress::interruptAdress::BMI160_INT_DATA_0_ADDR, preFilter, 2); // setting pre-filter for low power mode
 
-            /* Disable under-sampling parameter if already enabled */
-        *data = temp;
-
-            /* Write data */
-        rslt = reg->BMISetRegs(Accel::reg::BMI160_ACCEL_CONFIG_ADDR, data, 1);
-    }
-    
 
     return rslt;
 }
 StatusType AccelStrategy::_setPower(){
    
     uint8_t data = 0;
-    StatusType rslt;
+   
 
-    if  (_config->power == Accel::powerMode::BMI160_ACCEL_LOWPOWER_MODE) rslt = _processUnderSampling(&data);
+    StatusType rslt = _processUnderSampling(&data);
     if (rslt != BMI160_OK) return rslt;
             
     // Write accel power 
@@ -376,20 +371,19 @@ StatusType IntEvent::configureInt(Interrupt *event,Route route ){
     _handler.control(event->getPinInfo());
     _reader.updateStatusInt(event->getStatus());
     StatusType rslt=event->configureInt(route);
+
+    if (rslt == BMI160_OK) _interrupts.push_back(event);
     return rslt;
     
 }
 
-read::status* Interrupt::getStatus(){
-    return &status;
+
+std::vector<Interrupt*>  IntEvent ::getEvents(){
+    return _interrupts;
 }
 
-h::IntInfo *Interrupt::getPinInfo(){
-    return &_intPinInfo;
-}
-
-StatusType Interrupt :: _mapFeatureInterrupt(BaseDescriptor* m, Route route ){ // map pins to interrupt event
-    
+StatusType AbstractInterruptFactory::mapFeatureInterrupt(BaseDescriptor* m, Route route){// map pins to interrupt event
+  
     const bool isINT1 = (route == Route::Int1 || route == Route::Both);
     const bool isINT2 = (route == Route::Int2 || route == Route::Both);
 
@@ -403,16 +397,13 @@ StatusType Interrupt :: _mapFeatureInterrupt(BaseDescriptor* m, Route route ){ /
 
     rslt=reg->BMISetRegs(INTAdress::interruptAdress::BMI160_INT_MAP_0_ADDR, d, 3);
     return rslt;
+
 }
-
-
-//---- default implentation by abstract class-----
-
-uint8_t Interrupt::_maskOperator(BaseDescriptor* des){
+uint8_t AbstractInterruptFactory::_maskOperator(BaseDescriptor* des){
     return ((1 << des->enablePos) & des->enableMask);
 }
 
-StatusType Interrupt::_enableEvent(BaseDescriptor* des){
+StatusType AbstractInterruptFactory::enableEvent(BaseDescriptor* des){
 
     StatusType rslt;
     uint8_t data = 0;
@@ -427,12 +418,10 @@ StatusType Interrupt::_enableEvent(BaseDescriptor* des){
 
     return rslt;
 
-
 }
 
 
-
-StatusType SystemInterrupt::_mapHardwareInterrupt(BaseDescriptor * des, Route route){
+StatusType SystemInterruptFactory::mapHardwareInterrupt(BaseDescriptor * des, Route route){
    
     uint8_t data = 0;
     uint8_t temp = 0;
@@ -468,21 +457,8 @@ StatusType SystemInterrupt::_mapHardwareInterrupt(BaseDescriptor * des, Route ro
 
 }
 
-StatusType SystemInterrupt ::configureInt(Route route){
-   
-    StatusType rslt = this->_enableEvent(_des);
 
-    if (rslt != BMI160_OK) return rslt;
-    rslt = _pins.setIntSignal(route);
-    if (rslt != BMI160_OK) return rslt;
-    rslt = _mapHardwareInterrupt(_des, route);
-
-    return rslt;
-
-
-}
-
-StatusType PosInterrupt::_enableEvent(BaseDescriptor* des){
+StatusType PositionInterruptFactory::enableEvent(BaseDescriptor* des){
    
     uint8_t data = 0;
 
@@ -499,16 +475,74 @@ StatusType PosInterrupt::_enableEvent(BaseDescriptor* des){
 
     return rslt;
 }
-StatusType PosInterrupt::configureInt(Route route){ // default configuration for positional interrupt
+
+StatusType PositionInterruptFactory::setSource(SourceDescriptor * des){
     
-   
-    StatusType rslt =this->_enableEvent(_des);
+    StatusType rslt;
+    uint8_t data = 0;
+    // uint8_t temp = 0;
+
+    rslt = reg->BMIGetRegs(des->enableReg, &data, 1);
+    if (rslt == BMI160_OK)
+    {
+        // temp = data & ~des->source;
+      
+        // data = temp | ((0 << des->sourcePos) & des->source);
+        data = helper::setField(data,des->source,des->sourcePos,0);
+      
+        rslt = reg->BMISetRegs(des->enableReg, &data, 1);
+    }
+
+    return rslt;
+
+ 
+}
+
+
+
+read::status* Interrupt::getStatus(){
+    return &status;
+}
+
+h::IntInfo *Interrupt::getPinInfo(){
+    return &_intPinInfo;
+}
+
+
+//---- default implentation by abstract class-----
+
+
+
+StatusType SystemInterrupt ::configureInt(Route route){
+   SystemInterruptFactory * factory = new SystemInterruptFactory();
+
+    StatusType rslt = factory->enableEvent(_des);
+
     if (rslt != BMI160_OK) return rslt;
     rslt = _pins.setIntSignal(route);
     if (rslt != BMI160_OK) return rslt;
-    rslt=this->_mapFeatureInterrupt(_des,route);
+    rslt = factory->mapHardwareInterrupt(_des, route);
+
+    return rslt;
+
+
+}
+
+StatusType PosInterrupt::configureInt(Route route){ // default factory method for positional interrupt
+    
+    PositionInterruptFactory * factory = new PositionInterruptFactory();
+
+    this->_describe();
+
+    StatusType rslt =factory->enableEvent(_des);
     if (rslt != BMI160_OK) return rslt;
-    rslt = this->_setSource(_des);
+
+    rslt = _pins.setIntSignal(route);
+    if (rslt != BMI160_OK) return rslt;
+
+    rslt=factory->mapFeatureInterrupt(_des,route);
+    if (rslt != BMI160_OK) return rslt;
+    rslt = factory->setSource(_des);
     if (rslt != BMI160_OK) return rslt;
     rslt = this->_setDuration(_des);
     // Register * r = new Register();
@@ -521,40 +555,19 @@ StatusType PosInterrupt::configureInt(Route route){ // default configuration for
 
 StatusType SourceInterrupt::configureInt(Route route){
 
-    StatusType rslt =this->_enableEvent(_des);
+    PositionInterruptFactory * factory = new PositionInterruptFactory();
+    SystemInterruptFactory * factorySys = new SystemInterruptFactory();
+
+    StatusType rslt =factorySys->enableEvent(_des);
     if (rslt != BMI160_OK) return rslt;
     rslt = _pins.setIntSignal(route);
     if (rslt != BMI160_OK) return rslt;
-    rslt=this->_mapFeatureInterrupt(_des,route);
+    rslt=factorySys->mapFeatureInterrupt(_des,route);
     if (rslt != BMI160_OK) return rslt;
-    rslt = this->_setSource(_des);
+    rslt = factory->setSource(_des);
     if (rslt != BMI160_OK) return rslt;
-    rslt = this->_setParam(_des);
+    rslt = this->_se(_des);
 }
-
-StatusType SourceInterrupt::_setSource(SourceDescriptor * des){
-    
-    StatusType rslt;
-    uint8_t data = 0;
-    uint8_t temp = 0;
-
-
-    rslt = reg->BMIGetRegs(des->enableReg, &data, 1);
-    if (rslt == BMI160_OK)
-    {
-        temp = data & ~des->source;
-      
-        data = temp | ((0 << des->sourcePos) & des->source);
-
-      
-        rslt = reg->BMISetRegs(des->enableReg, &data, 1);
-    }
-
-    return rslt;
-
- 
-}
-
 
 
 StatusType ModeInterrupt::configureInt(Route route){
@@ -602,6 +615,9 @@ void  NoMotion::_describe(){
             {INTAdress::interruptAdress::BMI160_INT_MOTION_0_ADDR,INTAdress::intDataPos::BMI160_NO_MOTION_INT_DUR_MASK}
 
     );
+    std::vector<InfoDes> vec = (read::ST_ANYM_FIRST_X,read::ST_ANYM_FIRST_Y,read::ST_ANYM_FIRST_Z);
+
+    this->_outDes = new InterruptOutputDes(read::ST_NO_MOTION,vec);
 }
 
 void SigMotion::_describe(){
@@ -766,36 +782,32 @@ StatusType NoMotion::_setDuration(PositionDescriptor * des){
 
     // testing int 0 motion adress
     StatusType rslt = reg->BMIGetRegs(des->dur.reg, &data, 1);
-    if (rslt == BMI160_OK)
-    {
+    if (rslt != BMI160_OK) return rslt;
+    
   
-        data = helper::setField(data,des->dur.mask,2,currentEvent.duration);
-        /* Write data to NO_MOTION 0 address */
-        rslt = reg->BMISetRegs(des->dur.reg, &data, 1);
-        if (rslt == BMI160_OK)
-        {
-           uint8_t reg_addr = INTAdress::interruptAdress::BMI160_INT_MOTION_3_ADDR;
-            rslt = reg->BMIGetRegs(reg_addr, &data, 1);
-            if (rslt == BMI160_OK)
-            {
-                temp = data & ~INTAdress::intDataPos::BMI160_NO_MOTION_SEL_BIT_MASK;
+    data = helper::setField(data,des->dur.mask,2,currentEvent.duration);
+  
+    rslt = reg->BMISetRegs(des->dur.reg, &data, 1); // NO MOTION 0 adress
+    if (rslt != BMI160_OK) return rslt;
+        
+    uint8_t reg_addr = INTAdress::interruptAdress::BMI160_INT_MOTION_3_ADDR;
+    rslt = reg->BMIGetRegs(reg_addr, &data, 1);
+    if (rslt == BMI160_OK) return rslt;
+            
+    temp = data & ~INTAdress::intDataPos::BMI160_NO_MOTION_SEL_BIT_MASK;
+           
+    temp_1 = (currentEvent.mode & INTAdress::intDataPos::BMI160_NO_MOTION_SEL_BIT_MASK); // no motion selection bits
+    data = (temp | temp_1);
+    data_array[1] = data;
 
-                /* Adding no_motion_sel bit */
-                temp_1 = (currentEvent.mode & INTAdress::intDataPos::BMI160_NO_MOTION_SEL_BIT_MASK);
-                data = (temp | temp_1);
-                data_array[1] = data;
+               
+    data_array[0] = helper::setField(data, 0xFC, 2, des->dur.mask);
+    reg_addr = INTAdress::interruptAdress::BMI160_INT_MOTION_2_ADDR;  // no motion threshold 
 
-                /* Adding no motion threshold */
-                data_array[0] = helper::setField(data, 0xFC, 2, des->dur.mask);
-                reg_addr = INTAdress::interruptAdress::BMI160_INT_MOTION_2_ADDR;
-
-                /* writing data to INT_MOTION 2 and INT_MOTION 3
-                 * address simultaneously */
-                rslt = reg->BMISetRegs(reg_addr, data_array, 2);
-            }
-        }
-    }
-
+    //  writing data to INT_MOTION 2 and INT_MOTION 3
+    //   address simultaneously
+    rslt = reg->BMISetRegs(reg_addr, data_array, 2);
+                 
     return rslt;
 
 }
@@ -1007,8 +1019,8 @@ StatusType Flat::_setMode(ModeDescriptor* des){
       
         dataArray[1] = data;
 
-        /* Writing data to INT_FLAT 0 and INT_FLAT 1
-         * registers simultaneously */
+        // Writing data to INT_FLAT 0 and INT_FLAT 1
+         // registers simultaneously 
         rslt = reg->BMISetRegs(des->modeAdress, dataArray, 2);
     }
 
@@ -1018,7 +1030,7 @@ StatusType Flat::_setMode(ModeDescriptor* des){
 
 StatusType LowG::_setParam(SourceDescriptor *des){
         
-    uint8_t temp = 0;
+   
     uint8_t dataArray[3] = { 0, 0, 0 };
     uint8_t data=0;
 
@@ -1170,7 +1182,7 @@ bool IntSettingHandler::_checkMotions(h::IntInfo info, h::IntInfo * newInfo){
 return true;
 }
 
-StatusType StatusReader::readInterruptState(fifoRead &data){
+StatusType StatusReader::_readInterruptState(fifoRead &data){
     namespace r= read;
 
     StatusType rslt;
@@ -1204,6 +1216,31 @@ void StatusReader::updateStatusInt(read::status* status){
 StatusType StatusReader::readSensorData(SensorStrategy* strategy){
     SensorData out;
     strategy->readData(&out);
+
+}
+
+StatusType StatusReader::readEvent(){
+
+    fifoRead data = {0};
+    StatusType rslt =_readInterruptState(data);
+    
+    std::vector<Interrupt*> events = IntEvent::getEvents(); // cached observers
+
+    for (Interrupt* event : events){
+        if (data[event->getOutputDes()->fired.byte] & event->getOutputDes()->fired.mask !=0){
+            if (event->getOutputDes()->hasInfo){
+                for (InfoDes  i : event->getOutputDes()->info){
+                    
+                }
+
+            }
+            _notify(event);
+        }
+    }
+}
+
+void StatusReader::_notify(Interrupt * event){
+    event->update();
 
 }
 
