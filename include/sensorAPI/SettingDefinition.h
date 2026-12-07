@@ -57,7 +57,7 @@ struct SensorData{
 
 
 
-namespace event {
+namespace event { // settings for each specific interrupt event 
     struct DataReady {};
 
     enum class  SigSkip  : uint8_t { S1_5 =0, S3=1, S6=2, S12=3 };
@@ -149,57 +149,6 @@ namespace event {
     // only one valid interrupt at a time
     using InterruptEvent = std::variant<DataReady, AnyMotion, SigMotion, NoMotion, Tap, Orientation, Flat, LowG, HighG, StepDetect>;
 
-    // struct EventMap {
-    //     uint8_t reg1, mask1;        // register and bit for INT1
-    //     uint8_t reg2, mask2;        // register and bit for INT2
-    // };
-
-    // // one overload per event; the compiler picks it
-    // constexpr EventMap eventMap(const DataReady&) {
-    //     return {INTAdress::interruptAdress::BMI160_INT_MAP_1_ADDR, INTAdress::mask::BMI160_INT1_DATA_READY_MASK, INTAdress::interruptAdress::BMI160_INT_MAP_1_ADDR, INTAdress::mask::BMI160_INT2_DATA_READY_MASK};
-    // }
-    // constexpr EventMap eventMap(const AnyMotion&) {
-    //     return {INTAdress::interruptAdress::BMI160_INT_MAP_0_ADDR, INTAdress::mask::BMI160_INT1_SLOPE_MASK, INTAdress::interruptAdress::BMI160_INT_MAP_2_ADDR, INTAdress::mask::BMI160_INT2_SLOPE_MASK};
-    // }
-    // constexpr EventMap eventMap(const SigMotion&) {              //  shares the any-motion output with any no and significal
-    //     return {INTAdress::interruptAdress::BMI160_INT_MAP_0_ADDR, INTAdress::mask::BMI160_INT1_SLOPE_MASK, INTAdress::interruptAdress::BMI160_INT_MAP_2_ADDR, INTAdress::mask::BMI160_INT2_SLOPE_MASK};
-    // }
-    // constexpr EventMap eventMap(const NoMotion&) {
-    //     return {INTAdress::interruptAdress::BMI160_INT_MAP_0_ADDR, INTAdress::mask::BMI160_INT1_NO_MOTION_MASK, INTAdress::interruptAdress::BMI160_INT_MAP_2_ADDR, INTAdress::mask::BMI160_INT2_NO_MOTION_MASK};
-    // }
-    // constexpr EventMap eventMap(const Tap& t) {                  // depends on a runtime setting, so a function is the right shape
-    //     return t.double_tap
-    //         ? EventMap{INTAdress::interruptAdress::BMI160_INT_MAP_0_ADDR, INTAdress::mask::BMI160_INT1_DOUBLE_TAP_MASK,INTAdress::interruptAdress::BMI160_INT_MAP_2_ADDR, INTAdress::mask::BMI160_INT2_DOUBLE_TAP_MASK}
-    //         : EventMap{INTAdress::interruptAdress::BMI160_INT_MAP_0_ADDR, INTAdress::mask::BMI160_INT1_SINGLE_TAP_MASK, INTAdress::interruptAdress::BMI160_INT_MAP_2_ADDR, INTAdress::mask::BMI160_INT2_SINGLE_TAP_MASK};
-    // }
-    
-
-  
-        // description for dataready interrupt event
-        // Descriptor describe(const DataReady&) {
-        //     return {{INTAdress::interruptAdress::BMI160_INT_ENABLE_1_ADDR, INTAdress::enable::intEn1::BMI160_DATA_RDY_INT_EN_MASK},
-        //     {INTAdress::interruptAdress::BMI160_INT_MAP_1_ADDR, INTAdress::mask::BMI160_INT1_DATA_READY_MASK},
-        //     {INTAdress::interruptAdress::BMI160_INT_MAP_1_ADDR, INTAdress::mask::BMI160_INT2_DATA_READY_MASK}};
-        // }
-
-        // // description for no motion, any motion, sig motion since they are sharing same configuration
-        // Descriptor describe(const NoMotion& e) {
-        //     const uint8_t axes = (e.x ? INTAdress::enable::intEn2::BMI160_NO_MOTION_X_INT_EN_MASK : 0)
-        //                | (e.y ? INTAdress::enable::intEn2::BMI160_NO_MOTION_Y_INT_EN_MASK : 0)
-        //                | (e.z ? INTAdress::enable::intEn2::BMI160_NO_MOTION_Z_INT_EN_MASK : 0);
-        //      return {{INTAdress::interruptAdress::BMI160_INT_ENABLE_2_ADDR, axes},
-        //         {INTAdress::interruptAdress::BMI160_INT_MAP_0_ADDR,INTAdress::mask::BMI160_INT1_NO_MOTION_MASK},
-        //         {INTAdress::interruptAdress::BMI160_INT_MAP_2_ADDR,INTAdress::mask::BMI160_INT2_NO_MOTION_MASK}};
-        // }
-        // // description for step detect
-        // Descriptor describe(const StepDetect&) {
-        //     return {{INTAdress::interruptAdress::BMI160_INT_ENABLE_2_ADDR, INTAdress::enable::intEn2::BMI160_STEP_DETECT_INT_EN_MASK},
-        //     {INTAdress::interruptAdress::BMI160_INT_MAP_0_ADDR, INTAdress::mask::BMI160_INT1_LOW_STEP_DETECT_MASK},
-        //     {INTAdress::interruptAdress::BMI160_INT_MAP_2_ADDR, INTAdress::mask::BMI160_INT2_LOW_STEP_DETECT_MASK}};
-        // }
-
-
-
     
 }
 
@@ -262,12 +211,15 @@ namespace read{
     constexpr StatusBit ST_ORIENT_Z     {3, 0x40};   // 1 = facing down
     constexpr StatusBit ST_FLAT_NOW     {3, 0x80};   // 1 = currently flat
 
+    enum specialFlag{
+        x,
+        y,
+        z,
+        sign,
+        xy,
+        now
 
-
-    // struct NoMotion{
-    //     bool fired;
-
-    // }
+    };
 }
 
 namespace h{

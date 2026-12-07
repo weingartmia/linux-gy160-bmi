@@ -55,6 +55,42 @@ class StatusReader{ // reading register centralized system
 
 };
 
+
+class RegWriter {
+public:
+    void add(const RegField& f, uint8_t value) { items.push_back({f.reg, f.mask, value}); }
+
+    StatusType flush(RegisterBus& bus) {
+        std::sort(items.begin(), items.end(),
+                  [](const Item& a, const Item& b) { return a.reg < b.reg; });
+        size_t i = 0;
+        while (i < items.size()) {
+            const uint8_t first = items[i].reg;
+            uint8_t last = first;
+            size_t j = i;
+            while (j < items.size() && items[j].reg <= last + 1) last = items[j++].reg;   // contiguous run
+
+            const uint8_t n = last - first + 1;
+            if (n > 4) return BMI160_E_OUT_OF_RANGE;
+            uint8_t buf[4] = {};
+
+            StatusType r = bus.BMIGetRegs(first, buf, n);          // one read for the run
+            if (r != BMI160_OK) return r;
+
+            for (; i < j; ++i)
+                buf[items[i].reg - first] = helper::setField(buf[items[i].reg - first],
+                                                items[i].mask, __builtin_ctz(items[i].mask), items[i].value);
+
+            r = bus.BMISetRegs(first, buf, n);                     // one write for the run
+            if (r != BMI160_OK) return r;
+        }
+        return BMI160_OK;
+    }
+private:
+    struct Item { uint8_t reg, mask, value; };
+    std::vector<Item> items;
+};
+
 class Bus{ // virtual interface for communication
     public:
         virtual StatusType linuxRead(uint8_t dev_addr, uint8_t reg_addr, uint8_t *data, uint16_t len)=0;
