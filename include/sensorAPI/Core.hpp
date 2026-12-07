@@ -63,7 +63,7 @@ class Bus{ // virtual interface for communication
 };
 
 
-class I2CBus : public Bus{
+class I2CBus final: public Bus{
 
     public:
         StatusType linuxRead(uint8_t dev_addr, uint8_t reg_addr, uint8_t *data, uint16_t len) override;
@@ -72,7 +72,7 @@ class I2CBus : public Bus{
 
 };
 
-class SPIBus : public Bus{
+class SPIBus final: public Bus{
     public:
         StatusType linuxRead(uint8_t dev_addr, uint8_t reg_addr, uint8_t *data, uint16_t len) override;
         StatusType linuxWrite(uint8_t dev_addr, uint8_t reg_addr, uint8_t *read_data, uint16_t len) override;
@@ -112,7 +112,7 @@ class SensorStrategy{ // strategy for providing standart interface for sensors
         uint8_t  _cachedPower ;
 };
 
-class AccelStrategy: SensorStrategy{
+class AccelStrategy final : SensorStrategy{
     public:
         StatusType readData(SensorData* out) override;
         StatusType init() override;
@@ -122,7 +122,7 @@ class AccelStrategy: SensorStrategy{
         StatusType _setPower() override;
         StatusType _prepareBuffer(uint8_t * data, uint8_t adress) override;
 };
-class GyroStrategy:SensorStrategy{
+class GyroStrategy final :SensorStrategy{
     public:
         StatusType readData(SensorData* out) override;
         StatusType init() override;
@@ -187,15 +187,14 @@ class INTPinConfiguration{ // class for configuring pins
 
 // --------Classes for creating structure of interrupts ---------
 
-class AbstractInterruptFactory{
+class AbstractInterruptFactory{ // abstract factory 
 
     public:
         
-        virtual void makeDescriptor()=0;
         virtual InterruptOutputDes * makeOutputDescriptor() =0;
-        virtual void makeInterrupt(Interrupt * interrupt) =0;
         virtual StatusType enableEvent(BaseDescriptor * des);
         virtual uint8_t _maskOperator(BaseDescriptor* des);
+
     
         StatusType mapFeatureInterrupt(BaseDescriptor* m, Route route);
         INTPinConfiguration  pins;
@@ -204,34 +203,46 @@ class AbstractInterruptFactory{
 
 };
 
+// ------ concrete factories-----
+
 class SystemInterruptFactory : public AbstractInterruptFactory{
     public:
-        void makeDescriptor() override;
+  
         InterruptOutputDes * makeOutputDescriptor() override;
-        void makeInterrupt(Interrupt * interrupt) override; 
-
         StatusType mapHardwareInterrupt(BaseDescriptor * des, Route route);
 
 };
 
 class ModeInterruptFactory: public AbstractInterruptFactory{
     public:
-        void makeDescriptor() override;
+    
         InterruptOutputDes * makeOutputDescriptor() override;
-        void makeInterrupt(Interrupt * interrupt) override; 
-
-    protected:
-        virtual StatusType _setMode( ModeDescriptor * des );
+        StatusType _setMode( ModeDescriptor * des );
     
 };
 
 class PositionInterruptFactory : public AbstractInterruptFactory{
-        StatusType configureInt(Route route) override;
+
+    public:
+        StatusType create();
         StatusType enableEvent(BaseDescriptor * des) override;
+        StatusType setSource( SourceDescriptor * des);
+        StatusType setParam(SourceDescriptor * des) {};
+        StatusType setDuration(PositionDescriptor * des) {};
 
-        virtual StatusType setSource( SourceDescriptor * des);
-        virtual StatusType setParam(SourceDescriptor * des);
+};
 
+class InterruptCreator{ // factory method creator
+    public:
+        virtual StatusType configureInt(Route route) =0;
+        virtual void describe(Interrupt * e) =0;
+        
+};
+
+class NoMotionCreator: public InterruptCreator{
+    public:
+        StatusType configureInt(Route route) override;
+        void describe() override;
 };
 
 // ------Structure of interrupts-------
@@ -289,6 +300,8 @@ class InterruptOutputDes {
         bool hasInfo;
 };
 
+// ----Output data----
+
 class OutputData{
     public:
         bool fired;
@@ -305,13 +318,13 @@ class NoMotionOutput: OutputData{
 
 
 
-// *** Interrupts ***
+// *** Interrupt products ***
 class Interrupt{ // abstract class for all interrputs returned by abstract factory
     public:
         Interrupt();
 
         
-        virtual StatusType configureInt(Route route) =0;
+       
         read::status * getStatus();
         h::IntInfo * getPinInfo();
         InterruptOutputDes * getOutputDes();
@@ -321,13 +334,13 @@ class Interrupt{ // abstract class for all interrputs returned by abstract facto
        
     protected:
     
-        virtual StatusType _enableEvent(BaseDescriptor * des) ;
+        // virtual StatusType _enableEvent(BaseDescriptor * des) ;
        
-        virtual uint8_t _maskOperator(BaseDescriptor * des);
+        // virtual uint8_t _maskOperator(BaseDescriptor * des);
 
-        virtual void _describe() =0;
+   
 
-        StatusType _mapFeatureInterrupt( BaseDescriptor * m, Route route); 
+        // StatusType _mapFeatureInterrupt( BaseDescriptor * m, Route route); 
 
        
         event::InterruptEvent currentEvent;

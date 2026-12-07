@@ -597,7 +597,7 @@ void  DataReady ::_describe(){
 
 }
 
-void  NoMotion::_describe(){
+void  NoMotionCreator::describe(Interrupt * this){
     RegBit mask1 ={INTAdress::interruptAdress::BMI160_INT_MAP_0_ADDR,INTAdress::mask::BMI160_INT1_NO_MOTION_MASK};
     RegBit mask2 ={INTAdress::interruptAdress::BMI160_INT_MAP_2_ADDR,INTAdress::mask::BMI160_INT2_NO_MOTION_MASK};
 
