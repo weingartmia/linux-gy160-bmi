@@ -58,36 +58,12 @@ class StatusReader{ // reading register centralized system
 
 class RegWriter {
 public:
-    void add(const RegField& f, uint8_t value) { items.push_back({f.reg, f.mask, value}); }
+    ~RegWriter() = default;
+    void add( uint8_t mask,uint8_t adress, uint8_t value) { items.push_back({adress, mask, value}); }
 
-    StatusType flush(RegisterBus& bus) {
-        std::sort(items.begin(), items.end(),
-                  [](const Item& a, const Item& b) { return a.reg < b.reg; });
-        size_t i = 0;
-        while (i < items.size()) {
-            const uint8_t first = items[i].reg;
-            uint8_t last = first;
-            size_t j = i;
-            while (j < items.size() && items[j].reg <= last + 1) last = items[j++].reg;   // contiguous run
-
-            const uint8_t n = last - first + 1;
-            if (n > 4) return BMI160_E_OUT_OF_RANGE;
-            uint8_t buf[4] = {};
-
-            StatusType r = bus.BMIGetRegs(first, buf, n);          // one read for the run
-            if (r != BMI160_OK) return r;
-
-            for (; i < j; ++i)
-                buf[items[i].reg - first] = helper::setField(buf[items[i].reg - first],
-                                                items[i].mask, __builtin_ctz(items[i].mask), items[i].value);
-
-            r = bus.BMISetRegs(first, buf, n);                     // one write for the run
-            if (r != BMI160_OK) return r;
-        }
-        return BMI160_OK;
-    }
+    StatusType flush();
 private:
-    struct Item { uint8_t reg, mask, value; };
+    struct Item { uint8_t adress, mask, value; };
     std::vector<Item> items;
 };
 
@@ -115,7 +91,7 @@ class SPIBus final: public Bus{
 
 };
 
-class FIFOHandling{ // fifo responsibilities
+class FIFOHandling{ // first in first out responsibilities
 
     public:
         FIFOHandling();
@@ -264,21 +240,34 @@ class PositionInterruptFactory : public AbstractInterruptFactory{
         StatusType enableEvent(BaseDescriptor * des) override;
         StatusType setSource( SourceDescriptor * des);
         StatusType setParam(SourceDescriptor * des) {};
-        StatusType setDuration(PositionDescriptor * des) {};
+        StatusType setDuration(RegWriter * writer);
 
 };
 
+template <typename T, typename des>
 class InterruptCreator{ // factory method creator
     public:
         virtual StatusType configureInt(Route route) =0;
-        virtual void describe(Interrupt * e) =0;
+        virtual des describe(T * e) =0;
+        virtual InterruptOutputDes describeOut()=0;
+        virtual RegWriter *  writeDur() {}; // optional template method
         
 };
 
-class NoMotionCreator: public InterruptCreator{
+class DataReadyCreator: public InterruptCreator<DataReady, BaseDescriptor>{
     public:
         StatusType configureInt(Route route) override;
-        void describe() override;
+        BaseDescriptor describe(DataReady * e) override;
+        InterruptOutputDes describeOut() override;
+
+};
+
+class NoMotionCreator: public InterruptCreator<NoMotion, PositionDescriptor>{
+    public:
+        StatusType configureInt(Route route) override;
+        PositionDescriptor describe(NoMotion * e) override;
+        InterruptOutputDes describeOut() override;
+        RegWriter *  writeDur() override;
 };
 
 // ------Structure of interrupts-------

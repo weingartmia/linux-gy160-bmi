@@ -183,6 +183,36 @@ void Register::delay(uint32_t ms){
     usleep(ms*1000);
 }
 
+StatusType RegWriter::flush(){
+        Register * reg = Register::getInstance();
+
+        std::sort(items.begin(), items.end(), [](const Item& a, const Item& b) { return a.adress < b.adress; });
+        size_t i = 0;
+        while (i < items.size()) {
+
+            const uint8_t first = items[i].adress;
+            uint8_t last = first;
+            size_t j = i;
+
+            while (j < items.size() && items[j].adress <= last + 1) last = items[j++].adress;   // contiguous run
+
+            const uint8_t n = last - first + 1;
+            if (n > 4) return BMI160_E_OUT_OF_RANGE;
+            uint8_t buf[4] = {};
+
+            StatusType r = reg->BMIGetRegs(first, buf, n);          // one read for the run
+            if (r != BMI160_OK) return r;
+
+            for (; i < j; ++i)
+                buf[items[i].adress - first] = helper::setField(buf[items[i].adress - first],
+                                                items[i].mask, __builtin_ctz(items[i].mask), items[i].value);
+
+            r = reg->BMISetRegs(first, buf, n);                     // one write for the run
+            if (r != BMI160_OK) return r;
+        }
+        return BMI160_OK;
+}
+
 
 // -------Sensor gyro/accel implementation------
 
@@ -498,7 +528,9 @@ StatusType PositionInterruptFactory::setSource(SourceDescriptor * des){
  
 }
 
+StatusType NoMotionCreator::configureInt(){
 
+}
 
 read::status* Interrupt::getStatus(){
     return &status;
@@ -509,9 +541,6 @@ h::IntInfo *Interrupt::getPinInfo(){
 }
 
 
-//---- default implentation by abstract class-----
-
-
 
 StatusType SystemInterrupt ::configureInt(Route route){
    SystemInterruptFactory * factory = new SystemInterruptFactory();
@@ -519,7 +548,7 @@ StatusType SystemInterrupt ::configureInt(Route route){
     StatusType rslt = factory->enableEvent(_des);
 
     if (rslt != BMI160_OK) return rslt;
-    rslt = _pins.setIntSignal(route);
+    rslt = pins.setIntSignal(route);
     if (rslt != BMI160_OK) return rslt;
     rslt = factory->mapHardwareInterrupt(_des, route);
 
@@ -585,9 +614,9 @@ StatusType ModeInterrupt::configureInt(Route route){
 }
  // ------Descripiting each interrupt ---------
 
-void  DataReady ::_describe(){
+BaseDescriptor DataReadyCreator ::describe(DataReady*){
 
-    this->_des = new BaseDescriptor(
+    return BaseDescriptor(
         INTAdress::interruptAdress::BMI160_INT_ENABLE_1_ADDR,
         INTAdress::enable::intEn1::BMI160_DATA_RDY_INT_EN_MASK,
         {INTAdress::interruptAdress::BMI160_INT_MAP_1_ADDR, INTAdress::mask::BMI160_INT1_DATA_READY_MASK},
@@ -597,15 +626,15 @@ void  DataReady ::_describe(){
 
 }
 
-void  NoMotionCreator::describe(Interrupt * e){
+PositionDescriptor  NoMotionCreator::describe(NoMotion * e){
     RegBit mask1 ={INTAdress::interruptAdress::BMI160_INT_MAP_0_ADDR,INTAdress::mask::BMI160_INT1_NO_MOTION_MASK};
     RegBit mask2 ={INTAdress::interruptAdress::BMI160_INT_MAP_2_ADDR,INTAdress::mask::BMI160_INT2_NO_MOTION_MASK};
 
     const uint8_t axes = (e->currentEvent.x ? INTAdress::enable::dim::BMI160_X_INT_EN_MASK : 0)
             | (e->currentEvent.y ? INTAdress::enable::dim::BMI160_Y_INT_EN_MASK : 0)
-            | (this->currentEvent.z ? INTAdress::enable::dim::BMI160_Z_INT_EN_MASK : 0);
+            | (e->currentEvent.z ? INTAdress::enable::dim::BMI160_Z_INT_EN_MASK : 0);
 
-    this->_des= new PositionDescriptor(INTAdress::interruptAdress::BMI160_INT_ENABLE_2_ADDR,
+    return PositionDescriptor(INTAdress::interruptAdress::BMI160_INT_ENABLE_2_ADDR,
             axes,
             mask1,
             mask2,
@@ -615,9 +644,14 @@ void  NoMotionCreator::describe(Interrupt * e){
             {INTAdress::interruptAdress::BMI160_INT_MOTION_0_ADDR,INTAdress::intDataPos::BMI160_NO_MOTION_INT_DUR_MASK}
 
     );
+ 
+}
+
+InterruptOutputDes NoMotionCreator::describeOut(){
     std::vector<InfoDes> vec = (read::ST_ANYM_FIRST_X,read::ST_ANYM_FIRST_Y,read::ST_ANYM_FIRST_Z);
 
-    this->_outDes = new InterruptOutputDes(read::ST_NO_MOTION,vec);
+    return  InterruptOutputDes(read::ST_NO_MOTION,vec);
+
 }
 
 void SigMotion::_describe(){
