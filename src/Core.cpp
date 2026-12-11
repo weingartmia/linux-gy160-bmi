@@ -209,7 +209,11 @@ StatusType RegWriter::flush(){
 
             r = reg->BMISetRegs(first, buf, n);                     // one write for the run
             if (r != BMI160_OK) return r;
+
+            
         }
+        items.clear();
+   
         return BMI160_OK;
 }
 
@@ -557,23 +561,19 @@ StatusType SystemInterrupt ::configureInt(Route route){
 
 }
 
-StatusType PosInterrupt::configureInt(Route route){ // default factory method for positional interrupt
-    
-    PositionInterruptFactory * factory = new PositionInterruptFactory();
-
-    this->_describe();
-
-    StatusType rslt =factory->enableEvent(_des);
+StatusType PositionInterruptFactory::create(Route route,PositionDescriptor *des){ // default factory method for positional interrupt
+ 
+    StatusType rslt =enableEvent(des);
     if (rslt != BMI160_OK) return rslt;
 
     rslt = _pins.setIntSignal(route);
     if (rslt != BMI160_OK) return rslt;
 
-    rslt=factory->mapFeatureInterrupt(_des,route);
+    rslt=mapFeatureInterrupt(des,route);
     if (rslt != BMI160_OK) return rslt;
-    rslt = factory->setSource(_des);
+    rslt = setSource(des);
     if (rslt != BMI160_OK) return rslt;
-    rslt = this->_setDuration(_des);
+    rslt = setDuration();
     // Register * r = new Register();
     // IntEvent* e = new IntEvent(r);
     // e->configureInt( NoMotion(r),Route::Both);
@@ -651,6 +651,16 @@ InterruptOutputDes NoMotionCreator::describeOut(){
     std::vector<InfoDes> vec = (read::ST_ANYM_FIRST_X,read::ST_ANYM_FIRST_Y,read::ST_ANYM_FIRST_Z);
 
     return  InterruptOutputDes(read::ST_NO_MOTION,vec);
+
+}
+
+RegWriter * NoMotionCreator::writeDur(){
+    _writer->add(des)
+
+}
+
+StatusType NoMotionCreator::configureInt(Route route){
+
 
 }
 

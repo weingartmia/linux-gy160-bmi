@@ -56,15 +56,17 @@ class StatusReader{ // reading register centralized system
 };
 
 
-class RegWriter {
-public:
-    ~RegWriter() = default;
-    void add( uint8_t mask,uint8_t adress, uint8_t value) { items.push_back({adress, mask, value}); }
+class RegWriter { // helper for writing series 
+    public:
+        ~RegWriter() = default;
+        void add( uint8_t mask,uint8_t adress, uint8_t value) { items.push_back({adress, mask, value}); }
 
-    StatusType flush();
-private:
-    struct Item { uint8_t adress, mask, value; };
-    std::vector<Item> items;
+        StatusType flush();
+    private:
+        struct Item {uint8_t mask;uint8_t adress; uint8_t value;};
+        std::vector<Item> items;
+
+
 };
 
 class Bus{ // virtual interface for communication
@@ -251,6 +253,9 @@ class InterruptCreator{ // factory method creator
         virtual des describe(T * e) =0;
         virtual InterruptOutputDes describeOut()=0;
         virtual RegWriter *  writeDur() {}; // optional template method
+    protected:
+        RegWriter * _writer;
+        
         
 };
 
