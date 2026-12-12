@@ -246,33 +246,33 @@ class PositionInterruptFactory : public AbstractInterruptFactory{
 
 };
 
-template <typename T, typename des>
+template <typename T, typename des, typename setting>
 class InterruptCreator{ // factory method creator
     public:
         virtual StatusType configureInt(Route route) =0;
-        virtual des describe(T * e) =0;
+        virtual des describe(T * e, setting * set) =0;
         virtual InterruptOutputDes describeOut()=0;
-        virtual RegWriter *  writeDur() {}; // optional template method
+        virtual RegWriter *  writeDur(des * d, setting * set) {}; // optional template method
     protected:
         RegWriter * _writer;
         
         
 };
 
-class DataReadyCreator: public InterruptCreator<DataReady, BaseDescriptor>{
+class DataReadyCreator: public InterruptCreator<DataReady, BaseDescriptor,event::DataReady>{
     public:
         StatusType configureInt(Route route) override;
-        BaseDescriptor describe(DataReady * e) override;
+        BaseDescriptor describe(DataReady * e, event::DataReady *) override;
         InterruptOutputDes describeOut() override;
 
 };
 
-class NoMotionCreator: public InterruptCreator<NoMotion, PositionDescriptor>{
+class NoMotionCreator: public InterruptCreator<NoMotion, PositionDescriptor, event::NoMotion>{
     public:
         StatusType configureInt(Route route) override;
-        PositionDescriptor describe(NoMotion * e) override;
+        PositionDescriptor describe(NoMotion * e, event::NoMotion * set) override;
         InterruptOutputDes describeOut() override;
-        RegWriter *  writeDur() override;
+        RegWriter *  writeDur(PositionDescriptor * d,event::NoMotion * set) override;
 };
 
 // ------Structure of interrupts-------
@@ -358,6 +358,7 @@ class Interrupt{ // abstract class for all interrputs returned by abstract facto
         read::status * getStatus();
         h::IntInfo * getPinInfo();
         InterruptOutputDes * getOutputDes();
+        void setOutputDes(InterruptOutputDes * des);
         virtual void update();
 
         bool fired;
@@ -388,18 +389,13 @@ class Interrupt{ // abstract class for all interrputs returned by abstract facto
 // -----Specific types of interrupts-------
 
 class SystemInterrupt:public Interrupt{ // product of system factory
-    public:
-        StatusType configureInt(Route route) override;
-
     protected:
-        StatusType _mapHardwareInterrupt(BaseDescriptor * des, Route route);
         BaseDescriptor *_des;
 
 };
 
 class SourceInterrupt: public Interrupt{
-    public:
-        StatusType configureInt(Route route) override;
+   
     protected:
        
         SourceDescriptor* _des;
@@ -407,20 +403,15 @@ class SourceInterrupt: public Interrupt{
 };
 
 class PosInterrupt:public SourceInterrupt{
-    public:
-        StatusType configureInt(Route route) override;
-        StatusType enableEvent(BaseDescriptor * des) override;
     protected:
         PositionDescriptor* _des;
-        virtual StatusType _setDuration(PositionDescriptor * des);
+       
         
 };
 
 class ModeInterrupt:public Interrupt{
-    public:
-        StatusType configureInt(Route route) override;
-    protected:
-        virtual StatusType _setMode( ModeDescriptor * des );
+
+    protected:     
         ModeDescriptor* _des;
 
 

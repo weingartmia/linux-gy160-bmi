@@ -654,13 +654,19 @@ InterruptOutputDes NoMotionCreator::describeOut(){
 
 }
 
-RegWriter * NoMotionCreator::writeDur(){
-    _writer->add(des)
+RegWriter * NoMotionCreator::writeDur(PositionDescriptor * des, event::NoMotion * e){
+    _writer->add(des->dur.mask,des->dur.reg, e->duration);
+    _writer->add(0xFF,INTAdress::interruptAdress::BMI160_INT_MOTION_2_ADDR,e->threshold);
+    _writer->add(INTAdress::intDataPos::BMI160_NO_MOTION_SEL_BIT_MASK;,INTAdress::interruptAdress::BMI160_INT_MOTION_3_ADDR, e->mode);
+    
+
 
 }
 
 StatusType NoMotionCreator::configureInt(Route route){
-
+    describe();
+    describeOut();
+    writeDur();
 
 }
 
@@ -1266,7 +1272,9 @@ StatusType StatusReader::readSensorData(SensorStrategy* strategy){
 StatusType StatusReader::readEvent(){
 
     fifoRead data = {0};
-    StatusType rslt =_readInterruptState(data);
+    StatusType rslt=_readInterruptState(data);
+   if ( rslt != BMI160_OK) return rslt;
+    
     
     std::vector<Interrupt*> events = IntEvent::getEvents(); // cached observers
 
