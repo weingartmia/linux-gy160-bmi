@@ -160,6 +160,7 @@ class IntEvent{  //  facade pattern providing public interface for assembling an
     private:
        StatusReader _reader;
        IntSettingHandler _handler;
+      
 
        std::vector<Interrupt*> _interrupts; // cached  observers 
     
@@ -204,8 +205,7 @@ class INTPinConfiguration{ // class for configuring pins
 class AbstractInterruptFactory{ // abstract factory 
 
     public:
-        
-        virtual InterruptOutputDes * makeOutputDescriptor() =0;
+      
         virtual StatusType enableEvent(BaseDescriptor * des);
         virtual uint8_t _maskOperator(BaseDescriptor* des);
 
@@ -221,16 +221,14 @@ class AbstractInterruptFactory{ // abstract factory
 
 class SystemInterruptFactory : public AbstractInterruptFactory{
     public:
-  
-        InterruptOutputDes * makeOutputDescriptor() override;
+      
         StatusType mapHardwareInterrupt(BaseDescriptor * des, Route route);
 
 };
 
 class ModeInterruptFactory: public AbstractInterruptFactory{
     public:
-    
-        InterruptOutputDes * makeOutputDescriptor() override;
+   
         StatusType _setMode( ModeDescriptor * des );
     
 };
@@ -238,7 +236,7 @@ class ModeInterruptFactory: public AbstractInterruptFactory{
 class PositionInterruptFactory : public AbstractInterruptFactory{
 
     public:
-        StatusType create();
+        StatusType create(Route route,PositionDescriptor *des);
         StatusType enableEvent(BaseDescriptor * des) override;
         StatusType setSource( SourceDescriptor * des);
         StatusType setParam(SourceDescriptor * des) {};
@@ -246,11 +244,11 @@ class PositionInterruptFactory : public AbstractInterruptFactory{
 
 };
 
-template <typename T, typename des, typename setting>
+template < typename des, typename setting>
 class InterruptCreator{ // factory method creator
     public:
         virtual StatusType configureInt(Route route) =0;
-        virtual des describe(T * e, setting * set) =0;
+        virtual des * describe() =0;
         virtual InterruptOutputDes describeOut()=0;
         virtual RegWriter *  writeDur(des * d, setting * set) {}; // optional template method
     protected:
@@ -259,20 +257,30 @@ class InterruptCreator{ // factory method creator
         
 };
 
-class DataReadyCreator: public InterruptCreator<DataReady, BaseDescriptor,event::DataReady>{
+class DataReadyCreator: public InterruptCreator< BaseDescriptor,event::DataReady>{
     public:
         StatusType configureInt(Route route) override;
-        BaseDescriptor describe(DataReady * e, event::DataReady *) override;
+        BaseDescriptor * describe() override;
         InterruptOutputDes describeOut() override;
 
 };
 
-class NoMotionCreator: public InterruptCreator<NoMotion, PositionDescriptor, event::NoMotion>{
+class NoMotionCreator: public InterruptCreator< PositionDescriptor, event::NoMotion>{
     public:
         StatusType configureInt(Route route) override;
-        PositionDescriptor describe(NoMotion * e, event::NoMotion * set) override;
+        PositionDescriptor * describe() override;
         InterruptOutputDes describeOut() override;
         RegWriter *  writeDur(PositionDescriptor * d,event::NoMotion * set) override;
+    private:
+        event::NoMotion currentEvent;
+};
+
+class SigMotionCreator : public<PositionDescriptor, event::SigMotion>{
+    public:
+        StatusType configureInt(Route route) override;
+        PositionDEscriptor * describe() override;
+        InterruptOutputDes describeOut() override;
+        RegWriter * writeDur(PositionDescriptor* d, event::SigMotion * set) override;
 };
 
 // ------Structure of interrupts-------
@@ -311,39 +319,31 @@ class ModeDescriptor: public BaseDescriptor{
 
 };
 
-//****Output adress information  */
-
-class InfoDes{
-    public:
-        read::StatusBit data;
-        read::specialFlag flag;
-
-};
-
+//**** Output adress information  ****
 
 class InterruptOutputDes {
     public:
-        InterruptOutputDes(read::StatusBit fired, std::vector<InfoDes> info);
+        InterruptOutputDes(read::StatusBit fired, std::vector<h::InfoDes> info);
         read::StatusBit fired;
    
-        std::vector<InfoDes> info;
+        std::vector<h::InfoDes> info;
         bool hasInfo;
 };
 
-// ----Output data----
+// // ----Output data----
 
-class OutputData{
-    public:
-        bool fired;
+// class OutputData{
+//     public:
+//         bool fired;
 
-};
+// };
 
-class NoMotionOutput: OutputData{
-    public:
-        uint16_t x;
-        uint16_t y;
-        uint16_t z;
-};
+// class NoMotionOutput: OutputData{
+//     public:
+//         uint16_t x;
+//         uint16_t y;
+//         uint16_t z;
+// };
 
 
 
@@ -374,7 +374,7 @@ class Interrupt{ // abstract class for all interrputs returned by abstract facto
         // StatusType _mapFeatureInterrupt( BaseDescriptor * m, Route route); 
 
        
-        event::InterruptEvent currentEvent;
+        // event::InterruptEvent currentEvent;
         h::IntInfo _intPinInfo;
         read::status  status;
         InterruptOutputDes * _outDes;
@@ -431,8 +431,14 @@ class NoMotion: public PosInterrupt{
         
 
         void _describe() override;
+
+        uint16_t x;
+        uint16_t y;
+        uint16_t z;
+
+        bool fired;
      
-        event::NoMotion currentEvent;
+        // event::NoMotion currentEvent;
 
 };
 

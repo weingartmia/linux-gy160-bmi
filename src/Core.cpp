@@ -404,6 +404,7 @@ StatusType GyroStrategy::readData(SensorData * out){
 StatusType IntEvent::configureInt(Interrupt *event,Route route ){
     _handler.control(event->getPinInfo());
     _reader.updateStatusInt(event->getStatus());
+   
     StatusType rslt=event->configureInt(route);
 
     if (rslt == BMI160_OK) _interrupts.push_back(event);
@@ -572,8 +573,7 @@ StatusType PositionInterruptFactory::create(Route route,PositionDescriptor *des)
     rslt=mapFeatureInterrupt(des,route);
     if (rslt != BMI160_OK) return rslt;
     rslt = setSource(des);
-    if (rslt != BMI160_OK) return rslt;
-    rslt = setDuration();
+   
     // Register * r = new Register();
     // IntEvent* e = new IntEvent(r);
     // e->configureInt( NoMotion(r),Route::Both);
@@ -582,7 +582,7 @@ StatusType PositionInterruptFactory::create(Route route,PositionDescriptor *des)
 
 }
 
-StatusType SourceInterrupt::configureInt(Route route){
+StatusType SourceInterruptFactory::configureInt(Route route){
 
     PositionInterruptFactory * factory = new PositionInterruptFactory();
     SystemInterruptFactory * factorySys = new SystemInterruptFactory();
@@ -626,15 +626,15 @@ BaseDescriptor DataReadyCreator ::describe(DataReady*){
 
 }
 
-PositionDescriptor  NoMotionCreator::describe(NoMotion * e){
+PositionDescriptor * NoMotionCreator::describe(){
     RegBit mask1 ={INTAdress::interruptAdress::BMI160_INT_MAP_0_ADDR,INTAdress::mask::BMI160_INT1_NO_MOTION_MASK};
     RegBit mask2 ={INTAdress::interruptAdress::BMI160_INT_MAP_2_ADDR,INTAdress::mask::BMI160_INT2_NO_MOTION_MASK};
 
-    const uint8_t axes = (e->currentEvent.x ? INTAdress::enable::dim::BMI160_X_INT_EN_MASK : 0)
-            | (e->currentEvent.y ? INTAdress::enable::dim::BMI160_Y_INT_EN_MASK : 0)
-            | (e->currentEvent.z ? INTAdress::enable::dim::BMI160_Z_INT_EN_MASK : 0);
+    const uint8_t axes = (currentEvent.x ? INTAdress::enable::dim::BMI160_X_INT_EN_MASK : 0)
+            | (currentEvent.y ? INTAdress::enable::dim::BMI160_Y_INT_EN_MASK : 0)
+            | (currentEvent.z ? INTAdress::enable::dim::BMI160_Z_INT_EN_MASK : 0);
 
-    return PositionDescriptor(INTAdress::interruptAdress::BMI160_INT_ENABLE_2_ADDR,
+    return new PositionDescriptor(INTAdress::interruptAdress::BMI160_INT_ENABLE_2_ADDR,
             axes,
             mask1,
             mask2,
@@ -648,7 +648,7 @@ PositionDescriptor  NoMotionCreator::describe(NoMotion * e){
 }
 
 InterruptOutputDes NoMotionCreator::describeOut(){
-    std::vector<InfoDes> vec = (read::ST_ANYM_FIRST_X,read::ST_ANYM_FIRST_Y,read::ST_ANYM_FIRST_Z);
+    std::vector<h::InfoDes> vec = (h::InfoDes(read::ST_ANYM_FIRST_X, &NoMotion::x),h::InfoDes(read::ST_ANYM_FIRST_Y, &NoMotion::y),h::InfoDes(read::ST_ANYM_FIRST_Z, &NoMotion::z));
 
     return  InterruptOutputDes(read::ST_NO_MOTION,vec);
 
@@ -657,16 +657,19 @@ InterruptOutputDes NoMotionCreator::describeOut(){
 RegWriter * NoMotionCreator::writeDur(PositionDescriptor * des, event::NoMotion * e){
     _writer->add(des->dur.mask,des->dur.reg, e->duration);
     _writer->add(0xFF,INTAdress::interruptAdress::BMI160_INT_MOTION_2_ADDR,e->threshold);
-    _writer->add(INTAdress::intDataPos::BMI160_NO_MOTION_SEL_BIT_MASK;,INTAdress::interruptAdress::BMI160_INT_MOTION_3_ADDR, e->mode);
-    
+    _writer->add(INTAdress::intDataPos::BMI160_NO_MOTION_SEL_BIT_MASK,INTAdress::interruptAdress::BMI160_INT_MOTION_3_ADDR, e->mode);
+ 
 
 
 }
 
-StatusType NoMotionCreator::configureInt(Route route){
-    describe();
+StatusType NoMotionCreator::configureInt(Route route ){
+    PositionInterruptFactory * factory = new PositionInterruptFactory();
+    PositionDescriptor * des = describe();
     describeOut();
-    writeDur();
+    
+    factory->create(route, des);
+    factory->setDuration(writeDur(des, &currentEvent));
 
 }
 

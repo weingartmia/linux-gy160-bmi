@@ -11,6 +11,8 @@
 #include <stddef.h>
 #include <array>
 #include <variant>
+#include <concepts>
+
 #endif
 
 
@@ -211,15 +213,7 @@ namespace read{
     constexpr StatusBit ST_ORIENT_Z     {3, 0x40};   // 1 = facing down
     constexpr StatusBit ST_FLAT_NOW     {3, 0x80};   // 1 = currently flat
 
-    enum specialFlag{
-        x,
-        y,
-        z,
-        sign,
-        xy,
-        now
-
-    };
+ 
 }
 
 namespace h{
@@ -257,7 +251,20 @@ namespace h{
         LowG,
         StepDetect
     };
+
+    
+    struct InfoDes{
+      
+        read::StatusBit data;
+        template <class C, class T> // getter for generic class interrupt member
+            T& member(C& obj, T Interrupt::* m) {
+            return obj.*m;                   
+        }
+
+};
+
 }
+
 
 
 enum class Route { None, Int1, Int2, Both };
