@@ -41,15 +41,16 @@ class Register{// singleton global helper for reading a writing
 
 class StatusReader{ // reading register centralized system 
     public:
+        void attach(Interrupt* interrupt); // attching observers
         void updateStatusInt(read::status *status);
         StatusType readEvent();
         StatusType readSensorData(SensorStrategy *strategy);
 
     private:
-        void _notify(Interrupt * event); // subject related notify from concrete observer
+        void _notify(Interrupt * event, fifoRead data); // subject related notify from concrete observer
         StatusType _readInterruptState(fifoRead &data);
         Register* reg;
-
+        std::vector<Interrupt*> _events; // cached  observers 
         std::map<read::status, bool> _statusInt;
 
 
@@ -154,7 +155,6 @@ class IntEvent{  //  facade pattern providing public interface for assembling an
     public:
         IntEvent();
 
-        static std::vector<Interrupt*> getEvents();
         StatusType configureInt(Interrupt *event,Route route);
       
     private:
@@ -162,7 +162,7 @@ class IntEvent{  //  facade pattern providing public interface for assembling an
        IntSettingHandler _handler;
       
 
-       std::vector<Interrupt*> _interrupts; // cached  observers 
+       
     
 };
 
@@ -208,6 +208,7 @@ class AbstractInterruptFactory{ // abstract factory
       
         virtual StatusType enableEvent(BaseDescriptor * des);
         virtual uint8_t _maskOperator(BaseDescriptor* des);
+        virtual StatusType create(Route route,PositionDescriptor *des);
 
     
         StatusType mapFeatureInterrupt(BaseDescriptor* m, Route route);
@@ -221,7 +222,7 @@ class AbstractInterruptFactory{ // abstract factory
 
 class SystemInterruptFactory : public AbstractInterruptFactory{
     public:
-      
+        StatusType create(Route route,PositionDescriptor *des) override;
         StatusType mapHardwareInterrupt(BaseDescriptor * des, Route route);
 
 };
@@ -236,10 +237,10 @@ class ModeInterruptFactory: public AbstractInterruptFactory{
 class PositionInterruptFactory : public AbstractInterruptFactory{
 
     public:
-        StatusType create(Route route,PositionDescriptor *des);
+        StatusType create(Route route,PositionDescriptor *des) override;
         StatusType enableEvent(BaseDescriptor * des) override;
-        StatusType setSource( SourceDescriptor * des);
-        StatusType setParam(SourceDescriptor * des) {};
+        StatusType setSource( PositionDescriptor * des);
+        StatusType setParam(PositionDescriptor * des) {};
         StatusType setDuration(RegWriter * writer);
 
 };
@@ -247,12 +248,13 @@ class PositionInterruptFactory : public AbstractInterruptFactory{
 template < typename des, typename setting>
 class InterruptCreator{ // factory method creator
     public:
-        virtual StatusType configureInt(Route route) =0;
+        virtual StatusType configureInt(Route route,) =0;
         virtual des * describe() =0;
         virtual InterruptOutputDes describeOut()=0;
-        virtual RegWriter *  writeDur(des * d, setting * set) {}; // optional template method
+        virtual void  writeDur(des * d, setting * set) {}; // optional template method
     protected:
         RegWriter * _writer;
+        setting currentEvent;
         
         
 };
@@ -270,18 +272,27 @@ class NoMotionCreator: public InterruptCreator< PositionDescriptor, event::NoMot
         StatusType configureInt(Route route) override;
         PositionDescriptor * describe() override;
         InterruptOutputDes describeOut() override;
-        RegWriter *  writeDur(PositionDescriptor * d,event::NoMotion * set) override;
-    private:
-        event::NoMotion currentEvent;
+        void  writeDur(PositionDescriptor * d,event::NoMotion * set) override;
+
 };
 
-class SigMotionCreator : public<PositionDescriptor, event::SigMotion>{
+class SigMotionCreator : public InterruptCreator<PositionDescriptor, event::SigMotion>{
     public:
         StatusType configureInt(Route route) override;
-        PositionDEscriptor * describe() override;
+        PositionDescriptor * describe() override;
         InterruptOutputDes describeOut() override;
-        RegWriter * writeDur(PositionDescriptor* d, event::SigMotion * set) override;
+        void writeDur(PositionDescriptor* d, event::SigMotion * set) override;
+
 };
+
+class AnyMotionCreator : public InterruptCreator<PositionDescriptor, event::AnyMotion>{
+    public:
+        StatusType configureInt(Route route) override;
+        PositionDescriptor * describe() override;
+        InterruptOutputDes describeOut() override;
+        void writeDur(PositionDescriptor* d, event::AnyMotion * set) override;
+
+}
 
 // ------Structure of interrupts-------
 
@@ -297,19 +308,12 @@ class BaseDescriptor{ // Product returned by system interrupt and abstract facto
         uint8_t enablePos;
 
 };
-class SourceDescriptor : public BaseDescriptor{
+class PositionDescriptor : public BaseDescriptor{
     public:
-        SourceDescriptor(uint8_t enableReg, uint8_t enableMask, RegBit map1, RegBit map2,uint8_t enablePos, uint8_t source, uint8_t sourcePos);
+        PositionDescriptor(uint8_t enableReg, uint8_t enableMask, RegBit map1, RegBit map2,uint8_t enablePos, uint8_t source, uint8_t sourcePos);
         uint8_t source;
         uint8_t sourcePos;
         
-};
-
-class PositionDescriptor : public SourceDescriptor{
-    public:
-        PositionDescriptor(uint8_t enableReg, uint8_t enableMask, RegBit map1, RegBit map2,uint8_t enablePos, uint8_t source, uint8_t sourcePos, RegBit dur );
-        RegBit dur;
-
 };
 
 class ModeDescriptor: public BaseDescriptor{
@@ -323,10 +327,10 @@ class ModeDescriptor: public BaseDescriptor{
 
 class InterruptOutputDes {
     public:
-        InterruptOutputDes(read::StatusBit fired, std::vector<h::InfoDes> info);
+        InterruptOutputDes(read::StatusBit fired, std::vector<uint8_t> info);
         read::StatusBit fired;
    
-        std::vector<h::InfoDes> info;
+        std::vector<uint8_t> info;
         bool hasInfo;
 };
 
@@ -359,7 +363,7 @@ class Interrupt{ // abstract class for all interrputs returned by abstract facto
         h::IntInfo * getPinInfo();
         InterruptOutputDes * getOutputDes();
         void setOutputDes(InterruptOutputDes * des);
-        virtual void update();
+        virtual void update(fifoRead data);
 
         bool fired;
        
@@ -427,16 +431,13 @@ class DataReady:public SystemInterrupt{
 class NoMotion: public PosInterrupt{
     public:     
         
-        StatusType _setDuration(PositionDescriptor * des) override;
+        // StatusType _setDuration(PositionDescriptor * des) override;
         
 
-        void _describe() override;
+        // void _describe() override;
+        void update(fifoRead data) override;
 
-        uint16_t x;
-        uint16_t y;
-        uint16_t z;
-
-        bool fired;
+   
      
         // event::NoMotion currentEvent;
 
@@ -446,16 +447,18 @@ class NoMotion: public PosInterrupt{
 class SigMotion:public PosInterrupt{
 
     public:
-        StatusType _enableEvent(BaseDescriptor * des) override {Interrupt::_enableEvent(des);};
+        void update(fifoRead data) override;
+        uint8_t x,y,z;
+        // StatusType _enableEvent(BaseDescriptor * des) override {Interrupt::_enableEvent(des);};
        
-        StatusType _setDuration(PositionDescriptor * des) override;
+        // StatusType _setDuration(PositionDescriptor * des) override;
 
-        uint8_t _maskOperator(BaseDescriptor * des ) override;
+        // uint8_t _maskOperator(BaseDescriptor * des ) override;
        
 
-        void _describe() override;
+        // void _describe() override;
 
-        event::SigMotion currentEvent;
+        
 
 };
 

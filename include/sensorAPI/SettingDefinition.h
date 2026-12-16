@@ -253,15 +253,17 @@ namespace h{
     };
 
     
-    struct InfoDes{
+    // struct InfoDes{
       
-        read::StatusBit data;
-        template <class C, class T> // getter for generic class interrupt member
-            T& member(C& obj, T Interrupt::* m) {
-            return obj.*m;                   
-        }
+    //     read::StatusBit data;
+        
+    //     template<class Owner, class T>
+    //     constexpr T& at(T Owner::* m) {
+    //         static_assert(std::is_base_of_v<Owner, Derived>, "member doesn't belong to this object");
+    //         return static_cast<Derived&>(*this).*m;
+    // }
 
-};
+
 
 }
 
