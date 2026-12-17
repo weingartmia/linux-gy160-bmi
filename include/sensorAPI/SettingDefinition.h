@@ -178,13 +178,13 @@ namespace read{
     struct StatusBit { uint8_t byte; uint8_t mask; };
 
 // INT_STATUS_0 (data[0])
-    constexpr StatusBit ST_STEP      {0, 0x01};
-    constexpr StatusBit ST_SIG_MOT   {0, 0x02};
-    constexpr StatusBit ST_ANY_MOT   {0, 0x04};
-    constexpr StatusBit ST_DTAP      {0, 0x10};
-    constexpr StatusBit ST_STAP      {0, 0x20};
-    constexpr StatusBit ST_ORIENT    {0, 0x40};
-    constexpr StatusBit ST_FLAT      {0, 0x80};
+    constexpr StatusBit ST_STEP      {BMI160_INT_STATUS_0, 0x01};
+    constexpr StatusBit ST_SIG_MOT   {BMI160_INT_STATUS_0, 0x02};
+    constexpr StatusBit ST_ANY_MOT   {BMI160_INT_STATUS_0, 0x04};
+    constexpr StatusBit ST_DTAP      {BMI160_INT_STATUS_0, 0x10};
+    constexpr StatusBit ST_STAP      {BMI160_INT_STATUS_0, 0x20};
+    constexpr StatusBit ST_ORIENT    {BMI160_INT_STATUS_0, 0x40};
+    constexpr StatusBit ST_FLAT      {BMI160_INT_STATUS_0, 0x80};
 
 // INT_STATUS_1 (data[1])
     constexpr StatusBit ST_HIGH_G    {1, 0x04};
@@ -286,11 +286,8 @@ struct RegBit{
     uint8_t mask;
 };
 
-struct fifoRead{
-    uint8_t status0;
-    uint8_t status1;
-    uint8_t status2;
-    uint8_t status3;
+struct fifoRead {
+    uint8_t data[4];
 
 };
 
