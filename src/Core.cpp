@@ -663,10 +663,21 @@ StatusType StepDetectCreator::configureInt(Route route){
 void StepDetectCreator::writeReg(ModeDescriptor * des,event::StepDetect * e){
     using namespace INTAdress;
 
-    _writer->add(BMI160_STEP_DETECT_MIN_THRES_MASK,    interruptAdress::BMI160_STEP_CONFIG_0_ADDR, e->minThreshold);  // 0x18, 0..3
-    _writer->add(BMI160_STEP_DETECT_STEPTIME_MIN_MASK, interruptAdress::BMI160_STEP_CONFIG_0_ADDR, e->steptime_min);   // 0x07, 0..7
-    _writer->add(BMI160_STEP_MIN_BUF_MASK,             interruptAdress::BMI160_STEP_CONFIG_1_ADDR, e->step_min_buf);       // 0x07, 0..7
-
+    struct StepPreset { uint8_t conf0, conf1; };
+    inline const StepPreset kStepPresets[] = {
+    {0x15, 0x03},   // Normal
+    {0x2D, 0x00},   // Sensitive
+    {0x1D, 0x07},   // Robust
+};
+    if (e->mode != StepModes::UserDefine) {
+        const StepPreset& p = kStepPresets[static_cast<uint8_t>(e->mode)];
+        _writer->add(0xFF,mask::BMI160_INT_STEP_CONFIG_0_ADDR, p.conf0);   // whole byte
+        _writer->add(0x07, mask::BMI160_INT_STEP_CONFIG_1_ADDR, p.conf1);   // buffer bits only
+    } else {
+        _writer->add(BMI160_STEP_DETECT_MIN_THRES_MASK,    mask::BMI160_INT_STEP_CONFIG_0_ADDR, e->minThreshold);
+        _writer->add(BMI160_STEP_DETECT_STEPTIME_MIN_MASK, mask::BMI160_INT_STEP_CONFIG_0_ADDR, e->stepTimeMin);
+        _writer->add(BMI160_STEP_MIN_BUF_MASK,            mask::BMI160_INT_STEP_CONFIG_1_ADDR, e->stepMinBuf);
+    }
 }
 
 StatusType OrientCreator::configureInt(Route route){
@@ -674,9 +685,56 @@ StatusType OrientCreator::configureInt(Route route){
 }
 
 void OrientCreator::writeReg(ModeDescriptor* des, event::Orientation * e){
+  // INT_ORIENT_0
+    _writer->add(BMI160_ORIENT_MODE_MASK,  BMI160_INT_ORIENT_0_ADDR, e->mode);            // bits 1:0
+    _writer->add(BMI160_ORIENT_BLOCK_MASK, BMI160_INT_ORIENT_0_ADDR, e->blocking);        // bits 3:2
+    _writer->add(BMI160_ORIENT_HYST_MASK,  BMI160_INT_ORIENT_0_ADDR, e->hysteresisRaw);   // bits 7:4
+
+    // INT_ORIENT_1
+    _writer->add(BMI160_ORIENT_THETA_MASK, BMI160_INT_ORIENT_1_ADDR, e->thetaRaw);        // bits 5:0
+    _writer->add(BMI160_ORIENT_UD_ENABLE,  BMI160_INT_ORIENT_1_ADDR, e->upDown);          // bit 6
+    _writer->add(BMI160_AXES_EN_MASK,      BMI160_INT_ORIENT_1_ADDR, e->axesExchange);    // bit 7
 
 
 }
+
+StatusType TapCreator::configureInt(Route route){
+
+
+}
+
+void TapCreator::writeReg(PositionDescriptor * des,event::Tap * e){
+    if( e->double_tap)
+        _writer->add(BMI160_TAP_DUR_MASK,INTAdress::interruptAdress::BMI160_INT_TAP_0_ADDR, static_cast<uint8_t>(e->window));
+    _writer->add(BMI160_TAP_SHOCK_DUR_MASK,INTAdress::interruptAdress::BMI160_INT_TAP_0_ADDR, static_cast<uint8_t>(e->shock));
+    _writer->add(BMI160_TAP_THRES_MASK,INTAdress::interruptAdress::BMI160_INT_TAP_1_ADDR,e->thresholdMG);
+    _writer->add(BMI160_TAP_QUIET_DUR_MASK,INTAdress::interruptAdress::BMI160_INT_TAP_0_ADDR,static_cast<uint8_t>(e->quiet));
+  
+
+}
+
+StatusType FlatCreator::configureInt(Route route){
+    
+}
+void FlatCreator::writeReg(ModeDescriptor * des, event::Flat * e){
+
+    _writer->add(BMI160_FLAT_HOLD_TIME_MASK,des->modeAdress,e->hold);
+    _writer->add(BMI160_FLAT_HYST_MASK,des->modeAdress,e->hysteresis_raw);
+    _writer->add(BMI160_FLAT_THRES_MASK, INTAdress::interruptAdress::BMI160_INT_FLAT_1_ADDR, e->theta_raw);
+
+}
+
+StatusType LowGCreator ::configureInt(PositionDescriptor * des, event::LowG * e){
+
+}
+
+void LowGCreator ::writeReg(PositionDescriptor * des, event::LowG *e){
+    _writer->add(BMI160_LOW_G_HYST_MASK,INTAdress::interruptAdress::BMI160_INT_LOWHIGH_2_ADDR,e->hysteresisRaw);
+    _writer->add(BMI160_LOW_G_LOW_MODE_MASK,INTAdress::interruptAdress::BMI160_INT_LOWHIGH_2_ADDR, e->allAxes);
+    _writer->add(0xFF,INTAdress::interruptAdress::BMI160_INT_LOWHIGH_0_ADDR, e->durationMs);
+    _writer->add(0xFF,INTAdress::interruptAdress::BMI160_INT_LOWHIGH_1_ADDR, e->thresholdMg);
+}
+
 
  // ------Descripiting each interrupt ---------
 
@@ -781,7 +839,7 @@ ModeDescriptor* OrientCreator::describe(){
 
 }
 
-void Tap::_describe(){
+PositionDescriptor * TapCreator::describe(){
     const uint8_t tap = this->currentEvent.double_tap ? INTAdress::enable::intEn0::BMI160_DOUBLE_TAP_INT_EN_MASK : INTAdress::enable::intEn0::BMI160_SINGLE_TAP_INT_EN_MASK;
     RegBit single1 = {INTAdress::interruptAdress::BMI160_INT_MAP_0_ADDR, INTAdress::mask::BMI160_INT1_DOUBLE_TAP_MASK};
     RegBit double1 ={INTAdress::interruptAdress::BMI160_INT_MAP_0_ADDR, INTAdress::mask::BMI160_INT1_DOUBLE_TAP_MASK};
@@ -793,21 +851,21 @@ void Tap::_describe(){
     RegBit map2 = this->currentEvent.double_tap? single2:double2;
 
     const uint8_t enablePos = this->currentEvent.double_tap ? INTAdress::pos::doubleTapEnable  :INTAdress::pos::singleTapEnable;
-   this->_des = new  PositionDescriptor(
+    return new  PositionDescriptor(
         INTAdress::interruptAdress::BMI160_INT_ENABLE_0_ADDR,
         tap,
         map1,
         map2,
         INTAdress::intDataReg::BMI160_TAP_SRC_INT_MASK,
         enablePos,
-        INTAdress::pos::tapSource,
-        {INTAdress::interruptAdress::BMI160_INT_TAP_0_ADDR,BMI160_TAP_DUR_MASK}
+        INTAdress::pos::tapSource
+        
        
     );
 }
 
-void Flat::_describe(){
-   this->_des= new ModeDescriptor(
+ModeDescriptor * FlatCreator::describe(){
+   return new ModeDescriptor(
         INTAdress::interruptAdress::BMI160_INT_ENABLE_0_ADDR,INTAdress::enable::intEn0::BMI160_FLAT_INT_EN_MASK,      
         {INTAdress::interruptAdress::BMI160_INT_MAP_0_ADDR, INTAdress::mask::BMI160_INT1_FLAT_MASK},   
         {INTAdress::interruptAdress::BMI160_INT_MAP_2_ADDR, INTAdress::mask::BMI160_INT2_FLAT_MASK}, 
@@ -817,8 +875,8 @@ void Flat::_describe(){
     );
 }
 
-void LowG::_describe(){
-    this->_des= new SourceDescriptor(
+PositionDescriptor * LowGCreator::describe(){
+    return new PositionDescriptor(
         INTAdress::interruptAdress::BMI160_INT_ENABLE_1_ADDR, INTAdress::enable::intEn1::BMI160_LOW_G_INT_EN_MASK, 
         {INTAdress::interruptAdress::BMI160_INT_MAP_0_ADDR, INTAdress::mask::BMI160_INT1_LOW_G_MASK},   
         {INTAdress::interruptAdress::BMI160_INT_MAP_2_ADDR, INTAdress::mask::BMI160_INT2_LOW_G_MASK}, 
@@ -828,11 +886,11 @@ void LowG::_describe(){
 
     );
 }
-void HighG::_describe(){
+PositionDescriptor* HighGCreator::describe(){
     const uint8_t axes = (this->currentEvent.x ? INTAdress::enable::dim::BMI160_X_INT_EN_MASK : 0)
             | (this->currentEvent.y ? INTAdress::enable::dim::BMI160_Y_INT_EN_MASK : 0)
             | (this->currentEvent.z ? INTAdress::enable::dim::BMI160_Z_INT_EN_MASK : 0);
-    this->_des= new SourceDescriptor(
+    return new PositionDescriptor(
         INTAdress::interruptAdress::BMI160_INT_ENABLE_1_ADDR,
         axes,
         {INTAdress::interruptAdress::BMI160_INT_MAP_0_ADDR, INTAdress::mask::BMI160_INT1_HIGH_G_MASK},   
@@ -843,8 +901,8 @@ void HighG::_describe(){
     );
 }
 
-void FIFOFull::_describe(){
-    this->_des = new BaseDescriptor(
+BaseDescriptor *FIFOFullCreator::describe(){
+    return new BaseDescriptor(
         INTAdress::interruptAdress::BMI160_INT_ENABLE_1_ADDR,
         fifo::BMI160_FIFO_FULL_INT_MASK,
         {INTAdress::interruptAdress::BMI160_INT_MAP_1_ADDR, INTAdress::mask::BMI160_INT1_FIFO_FULL_MASK},   // 0x20
@@ -853,8 +911,8 @@ void FIFOFull::_describe(){
     );
 }
 
-void FIFOWatermark::_describe(){
-    this->_des= new BaseDescriptor(
+BaseDescriptor* FIFOWatermarkCreator::describe(){
+    return new BaseDescriptor(
         INTAdress::interruptAdress::BMI160_INT_ENABLE_1_ADDR,
         fifo::BMI160_FIFO_WTM_INT_MASK  ,
         {INTAdress::interruptAdress::BMI160_INT_MAP_1_ADDR, INTAdress::mask::BMI160_INT1_FIFO_WM_MASK},   // 0x20
@@ -891,6 +949,11 @@ void AnyMotion::update(fifoRead out){
 
 void StepDetect::update(fifoRead out){
     fired= out.data[read::ST_STEP.byte] & read::ST_STEP.mask;
+}
+
+void Orient::update(fifoRead out){
+    fired= out.data[read::ST_ORIENT.byte] & read::ST_ORIENT.mask;
+
 }
 
 
@@ -1130,7 +1193,7 @@ StatusType Flat::_setMode(ModeDescriptor* des){
         // flat theta
         data = helper::setField(data,BMI160_FLAT_THRES_MASK,0,this->currentEvent.theta_raw);
         dataArray[0] = data;
-
+       
         data = dataArray[1];
           // flat hysterysys
         data = helper::setField(data,BMI160_FLAT_HYST_MASK, 0, this->currentEvent.hysteresis_raw);

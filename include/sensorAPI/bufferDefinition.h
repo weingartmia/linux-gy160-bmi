@@ -298,8 +298,8 @@
 #define BMI160_OFFSET_ADDR                        UINT8_C(0x71)
 #define BMI160_OFFSET_CONF_ADDR                   UINT8_C(0x77)
 #define BMI160_INT_STEP_CNT_0_ADDR                UINT8_C(0x78)
-#define BMI160_INT_STEP_CONFIG_0_ADDR             UINT8_C(0x7A)
-#define BMI160_INT_STEP_CONFIG_1_ADDR             UINT8_C(0x7B)
+// #define BMI160_INT_STEP_CONFIG_0_ADDR             UINT8_C(0x7A)
+// #define BMI160_INT_STEP_CONFIG_1_ADDR             UINT8_C(0x7B)
 #define BMI160_COMMAND_REG_ADDR                   UINT8_C(0x7E)
 #define BMI160_SPI_COMM_TEST_ADDR                 UINT8_C(0x7F)
 #define BMI160_INTL_PULLUP_CONF_ADDR              UINT8_C(0x85)
@@ -981,6 +981,8 @@ namespace INTAdress{
         constexpr uint8_t  BMI160_INT2_SINGLE_TAP_MASK       =        UINT8_C(0x20);
         constexpr uint8_t  BMI160_INT2_ORIENT_MASK           =        UINT8_C(0x40);
         constexpr uint8_t  BMI160_INT2_FLAT_MASK             =        UINT8_C(0x80);
+        constexpr uint8_t BMI160_INT_STEP_CONFIG_0_ADDR      =       UINT8_C(0x7A);
+        constexpr uint8_t BMI160_INT_STEP_CONFIG_1_ADDR      =       UINT8_C(0x7B);
 
     }
     namespace outCtrl{

@@ -141,9 +141,9 @@ namespace event { // settings for each specific interrupt event
     struct StepDetect{
         uint16_t stepDetectorEn = 1;
         uint16_t minThreshold = 2;
-        uint16_t steptime_min = 3;
+        uint16_t stepTimeMin = 3;
         StepModes mode = StepModes::Normal;
-        uint16_t step_min_buf = 3;
+        uint16_t stepMinBuf = 3;
     };
 
 

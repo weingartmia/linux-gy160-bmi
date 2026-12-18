@@ -308,6 +308,15 @@ class StepDetectCreator: public InterruptCreator<ModeDescriptor,event::StepDetec
         
 };
 
+class TapCreator : public InterruptCreator<PositionDescriptor, event::Tap>{
+    public:
+       StatusType configureInt(Route route) override;
+        PositionDescriptor * describe() override;
+        InterruptOutputDes describeOut() override;
+        void writeReg(PositionDescriptor * des, event::Tap * set) override;
+    
+};
+
 class OrientCreator : public InterruptCreator<ModeDescriptor, event::Orientation>{
     public:
         StatusType configureInt(Route route) override;
@@ -315,6 +324,15 @@ class OrientCreator : public InterruptCreator<ModeDescriptor, event::Orientation
         InterruptOutputDes describeOut() override;
         void writeReg(ModeDescriptor * des, event::Orientation * set) override;
         
+};
+
+class FlatCreator : public InterruptCreator<ModeDescriptor, event::Flat>{
+    public:
+        StatusType configureInt(Route route) override;
+        ModeDescriptor * describe() override;
+        InterruptOutputDes describeOut() override;
+        void writeReg(ModeDescriptor * des, event::Flat * set) override;
+ 
 };
 // ------Structure of interrupts-------
 
@@ -492,6 +510,7 @@ class Tap: public Interrupt{
 class Orient: public Interrupt{
     public:
         uint8_t x,y,z;
+        void update(fifoRead out) override;
      
     //     StatusType _setMode(ModeDescriptor * des) override;
     //     void _describe() override;
