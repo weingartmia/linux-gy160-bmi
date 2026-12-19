@@ -264,7 +264,7 @@ class InterruptCreator{ // factory method creator
         
 };
 
-class DataReadyCreator: public InterruptCreator< BaseDescriptor,event::DataReady>{
+class DataReadyCreator: public InterruptCreator< BaseDescriptor,event::None>{
     public:
         StatusType configureInt(Route route) override;
         BaseDescriptor * describe() override;
@@ -333,6 +333,42 @@ class FlatCreator : public InterruptCreator<ModeDescriptor, event::Flat>{
         InterruptOutputDes describeOut() override;
         void writeReg(ModeDescriptor * des, event::Flat * set) override;
  
+};
+
+class LowGCreator: public InterruptCreator<PositionDescriptor, event::LowG>{
+    public:
+        StatusType configureInt(Route route) override;
+        PositionDescriptor * describe() override;
+        InterruptOutputDes describeOut() override;
+        void writeReg(PositionDescriptor * des, event::LowG * set) override;
+
+};
+
+class HighGCreator : public InterruptCreator<PositionDescriptor, event::HighG>{
+   public:
+        StatusType configureInt(Route route) override;
+        PositionDescriptor * describe() override;
+        InterruptOutputDes describeOut() override;
+        void writeReg(PositionDescriptor * des, event::HighG * set) override;
+
+};
+
+class FIFOFullCreator : public InterruptCreator<BaseDescriptor,  event::None>{
+    public:
+        StatusType configureInt(Route route) override;
+        BaseDescriptor * describe() override;
+        InterruptOutputDes describeOut() override;
+
+};
+
+class FIFOWatermarkCreator : public InterruptCreator<BaseDescriptor, event::None>{
+    public:
+        StatusType configureInt(Route route) override;
+        BaseDescriptor * describe() override;
+        InterruptOutputDes describeOut() override;
+    private:
+        StatusType _setConfigWM(uint8_t data);
+
 };
 // ------Structure of interrupts-------
 
@@ -432,7 +468,10 @@ class Interrupt{ // abstract class for all interrputs returned by abstract facto
 
 
 //  ------Contrete interrupts-----
-class DataReady:public Interrupt{};
+class DataReady:public Interrupt{
+    public:
+        void update(fifoRead override);
+};
 
 class NoMotion: public Interrupt{
     public:     
@@ -486,6 +525,10 @@ class AnyMotion :public Interrupt{
 class StepDetect: public Interrupt{
     public:
         void update(fifoRead out) override;
+        
+        uint16_t steps;
+    private:
+        StatusType _getSteps();
 
     //     StatusType _setMode(ModeDescriptor * des) override;
 
@@ -496,8 +539,11 @@ class StepDetect: public Interrupt{
 
 class Tap: public Interrupt{
     public:
-        uint8_t x,y,z;
-      
+       bool doubleTap;
+       bool singleTap;
+       uint8_t x,y,z;
+
+       void update(fifoRead out) override;
         // StatusType _enableEvent(BaseDescriptor * des) override {Interrupt::_enableEvent(des);}; // skipping parents class default implemenation
         // StatusType _setDuration(PositionDescriptor *) override;
     
@@ -509,19 +555,15 @@ class Tap: public Interrupt{
 };
 class Orient: public Interrupt{
     public:
-        uint8_t x,y,z;
+        bool facingDown;
+        event::OrientationFacing facing;
         void update(fifoRead out) override;
-     
-    //     StatusType _setMode(ModeDescriptor * des) override;
-    //     void _describe() override;
-
-    //     event::Orientation currentEvent;
-
 };
 
 class Flat: public Interrupt{
     public:
-      
+        void update(fifoRead out) override; 
+        bool currentlyFlat;
         // StatusType _setMode(ModeDescriptor* des) override;
 
         // void _describe() override;
@@ -531,7 +573,9 @@ class Flat: public Interrupt{
 };
 
 class LowG: public Interrupt{
-    // public:
+    public:
+        void update(fifoRead out) override;
+
 
     //     void _describe() override;
 
@@ -543,8 +587,9 @@ class LowG: public Interrupt{
 
 class HighG : public Interrupt{
     public:
+        void update(fifoRead out) override;
         uint8_t x,y,z;
-
+        event::Direction direction;
         // void _describe() override;
 
         // StatusType _setParam(SourceDescriptor* des)override;
@@ -555,19 +600,15 @@ class HighG : public Interrupt{
 };
 
 class FIFOFull : public Interrupt{
-
     public:
-        void _describe() override;
-    
+        void update(fifoRead out) override;
 
 };
 
 class FIFOWatermark: public Interrupt{
     public:
-        void _describe() override;
-    private:
+        void update(fifoRead out) override;
 
-        StatusType _setConfigWM(uint8_t data);
 };
 
 

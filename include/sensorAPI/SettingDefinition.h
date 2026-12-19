@@ -60,7 +60,7 @@ struct SensorData{
 
 
 namespace event { // settings for each specific interrupt event 
-    struct DataReady {};
+    struct None {};
 
     enum class  SigSkip  : uint8_t { S1_5 =0, S3=1, S6=2, S12=3 };
     enum class SigProof : uint8_t { S0_25 =0, S0_5 =1, S1 =2, S2 =3};
@@ -115,7 +115,10 @@ namespace event { // settings for each specific interrupt event
         bool upDown = true;
         bool axesExchange = false;
     };
-
+    enum OrientationFacing: uint8_t 
+    {PortraitUp,PortraitDown, // portrait is vertical orientation
+        LandscapeLeft,LandscapeRight}; // landscape is horizonatl orientation
+    
     struct Flat {
         uint8_t theta_raw = 8;                // 0..63
         uint8_t hold = 1;                     // 0..3 -> 0, 640, 1280, 2560 ms
@@ -137,6 +140,8 @@ namespace event { // settings for each specific interrupt event
         uint8_t hysteresisRaw = 2;           // 0..3
         bool x = true, y = true, z = true;
     };
+
+    enum Direction :uint8_t{Positive, Negative};
 
     struct StepDetect{
         uint16_t stepDetectorEn = 1;
