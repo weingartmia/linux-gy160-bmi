@@ -254,7 +254,9 @@ namespace h{
         Flat,
         HighG,
         LowG,
-        StepDetect
+        StepDetect,
+        FifoWM,
+        FifoFull
     };
 
     

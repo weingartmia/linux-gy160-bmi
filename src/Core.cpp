@@ -45,39 +45,26 @@ reg(Register::getInstance())
 
 };
 
-BaseDescriptor::BaseDescriptor(uint8_t enableReg, uint8_t enableMask, RegBit map1, RegBit map2,uint8_t enablePos):
+BaseDescriptor::BaseDescriptor(uint8_t enableReg, uint8_t enableMask, RegBit map1, RegBit map2,uint8_t enablePos, read::StatusBit read):
 enableReg(enableReg),
 enableMask(enableMask),
 map1(map1),
 map2(map2),
-enablePos(enablePos)
+enablePos(enablePos),
+read(read)
 {
     
 };
 
-SourceDescriptor::SourceDescriptor(uint8_t enableReg, uint8_t enableMask, RegBit map1, RegBit map2,uint8_t enablePos, uint8_t source, uint8_t sourcePos):
+
+PositionDescriptor::PositionDescriptor(uint8_t enableReg, uint8_t enableMask, RegBit map1, RegBit map2,uint8_t enablePos,read::StatusBit read, uint8_t source, uint8_t sourcePos):
 source(source),
 sourcePos(sourcePos),
-BaseDescriptor(enableReg,enableMask,map1, map2,enablePos)
+BaseDescriptor(enableReg,enableMask,map1, map2,enablePos,read)
 {
 
 };
 
-PositionDescriptor::PositionDescriptor(uint8_t enableReg, uint8_t enableMask, RegBit map1, RegBit map2,uint8_t enablePos, uint8_t source, uint8_t sourcePos, RegBit dur):
-SourceDescriptor(enableReg,enableMask,map1, map2,enablePos, source, sourcePos),
-
-dur(dur)
-
-{
-
-};
-
-ModeDescriptor::ModeDescriptor(uint8_t enableReg, uint8_t enableMask, RegBit map1, RegBit map2, uint8_t enablePos, uint8_t modeAdress):
-BaseDescriptor(enableReg,enableMask,map1,map2,enablePos),
-modeAdress(modeAdress)
-{
-
-};
 
 InterruptOutputDes::InterruptOutputDes(read::StatusBit fired, std::vector<InfoDes> info):
 info(info),
@@ -400,20 +387,28 @@ StatusType GyroStrategy::readData(SensorData * out){
 
 
 //  ------Shared API for each interrupt--------
+template<class Event>
+StatusType InterruptCreator<Event>::make(Route route){
+    
+    _prototype = new Event();
+    _prototype->descibeIntPin(route);
+    if ( _handler.control(_prototype->getPinInfo()) != h::OK) {
+        delete _prototype;
+        return BMI160_E_INVALID_INPUT;
+    }
+    _reader.updateStatusInt(_prototype->getStatus());
 
-StatusType IntEvent::configureInt(Interrupt *event,Route route ){
-    _handler.control(event->getPinInfo());
-    _reader.updateStatusInt(event->getStatus());
+    
    
-    StatusType rslt=event->configureInt(route);
+    StatusType rslt=configureInt(route);
 
     if (rslt == BMI160_OK) _reader.attach(event);
     return rslt;
     
 }
 
-
-StatusType AbstractInterruptFactory::mapFeatureInterrupt(BaseDescriptor* m, Route route){// map pins to interrupt event
+template<class instance>
+StatusType AbstractInterruptFactory<instance>::mapFeatureInterrupt(BaseDescriptor* m, Route route){// map pins to interrupt event
   
     const bool isINT1 = (route == Route::Int1 || route == Route::Both);
     const bool isINT2 = (route == Route::Int2 || route == Route::Both);
@@ -430,11 +425,9 @@ StatusType AbstractInterruptFactory::mapFeatureInterrupt(BaseDescriptor* m, Rout
     return rslt;
 
 }
-uint8_t AbstractInterruptFactory::_maskOperator(BaseDescriptor* des){
-    return ((1 << des->enablePos) & des->enableMask);
-}
 
-StatusType AbstractInterruptFactory::enableEvent(BaseDescriptor* des){
+template <class instance>
+StatusType AbstractInterruptFactory<instance>::enableEvent(BaseDescriptor* des){
 
     StatusType rslt;
     uint8_t data = 0;
@@ -443,7 +436,7 @@ StatusType AbstractInterruptFactory::enableEvent(BaseDescriptor* des){
     if (rslt == BMI160_OK)
     {
 
-        data = helper::setField(data,des->enableMask,0,this->_maskOperator(des));
+        data = helper::setField(data,des->enableMask,0,_maskOperator(des));
         rslt = reg->BMISetRegs(des->enableReg, &data, 1);
     }
 
@@ -530,73 +523,19 @@ StatusType PositionInterruptFactory::setSource(PositionDescriptor * des){
 }
 
 
-read::status* Interrupt::getStatus(){
-    return &status;
-}
 
-h::IntInfo *Interrupt::getPinInfo(){
-    return &_intPinInfo;
-}
-
-
-
-StatusType SystemInterruptFactory ::create(Route route, BaseDescriptor * des){
-  
-    StatusType rslt = enableEvent(des);
-
-    if (rslt != BMI160_OK) return rslt;
-    rslt = pins.setIntSignal(route);
-    if (rslt != BMI160_OK) return rslt;
-    rslt = mapHardwareInterrupt(des, route);
-
-    return rslt;
-
-
-}
-
-StatusType PositionInterruptFactory::create(Route route,PositionDescriptor *des){ // default factory method for positional interrupt
- 
-    StatusType rslt =enableEvent(des);
-    if (rslt != BMI160_OK) return rslt;
-
-    rslt = _pins.setIntSignal(route);
-    if (rslt != BMI160_OK) return rslt;
-
-    rslt=mapFeatureInterrupt(des,route);
-    if (rslt != BMI160_OK) return rslt;
-    rslt = setSource(des);
-   
-    // Register * r = new Register();
-    // IntEvent* e = new IntEvent(r);
-    // e->configureInt( NoMotion(r),Route::Both);
-
-    return rslt;
-
-}
-
-
-StatusType ModeInterruptFactory::create(Route route){
-
-    StatusType rslt =enableEvent(des);
-    if (rslt != BMI160_OK) return rslt;
-    rslt = _pins.setIntSignal(route);
-    if (rslt != BMI160_OK) return rslt;
-    rslt = mapFeatureInterrupt(des,route);
-    if (rslt != BMI160_OK) return rslt;
-    rslt = _setMode(_des);
-
-    return rslt;
-
-}
 StatusType DataReadyCreator::configureInt(Route route ){
     SystemInterruptFactory * factory = SystemInterruptFactory::getInstance();
-    BaseDescriptor * des  = describe();
-
-    factory->create(des);
+    BaseDescriptor * des = _prototype->getDes();
+    factory->enableEvent(des);
+    _pins.setIntSignal(route);
+    factory->mapHardwareInterrupt(des, route);
 
 }
 
-void NoMotionCreator::writeReg(PositionDescriptor * des, event::NoMotion * e){
+void NoMotionCreator::writeReg(){
+    event::NoMotion * e= _prototype->getSetting();
+
     _writer->add(INTAdress::intDataPos::BMI160_NO_MOTION_INT_DUR_MASK,INTAdress::interruptAdress::BMI160_INT_MOTION_0_ADDR, e->duration);
     _writer->add(0xFF,INTAdress::interruptAdress::BMI160_INT_MOTION_2_ADDR,e->threshold);
     _writer->add(INTAdress::intDataPos::BMI160_NO_MOTION_SEL_BIT_MASK,INTAdress::interruptAdress::BMI160_INT_MOTION_3_ADDR, e->mode);
@@ -605,15 +544,16 @@ void NoMotionCreator::writeReg(PositionDescriptor * des, event::NoMotion * e){
 
 StatusType NoMotionCreator::configureInt(Route route ){
     PositionInterruptFactory * factory = new PositionInterruptFactory();
-    PositionDescriptor * des = describe();
-    describeOut();
-    writeReg(des, &currentEvent);
+    PositionDescriptor * des = _prototype->getDes();
+    writeReg();
     
-    factory->create(route, des);
-    factory->setDuration(_writer);
+    _standartConfig(des,route,factory);
+    factory->setSource(des);
+    _writer->flush() // write no motion duration
 
 }
-void SigMotionCreator::writeReg(PositionDescriptor * des, event::SigMotion * e){
+void SigMotionCreator::writeReg(){
+    event::SigMotion * e  = _prototype->getSetting();
     using namespace INTAdress;
 
     _writer->add(0xFF,                           interruptAdress::BMI160_INT_MOTION_1_ADDR, static_cast<uint8_t>(e->thresholdMG));  // raw 0..255, shared with any-motion
@@ -625,42 +565,45 @@ void SigMotionCreator::writeReg(PositionDescriptor * des, event::SigMotion * e){
 StatusType SigMotionCreator::configureInt(Route route){
    PositionInterruptFactory * factory = PositionInterruptFactory::getInstance();
     SystemInterruptFactory * factorySys = SystemInterruptFactory::getInstance();
-    PositionDescriptor * des= describe();
-    writeReg(des, &currentEvent);
-    factorySys->enableEvent(des);
 
-    // factory->create(route,des);
-    _writer->flush();
+    PositionDescriptor * des= _prototype->getDes();
+    writeReg();
+    factorySys->enableEvent(des);
+    _pins.setIntSignal(route);
+    factory->mapFeatureInterrupt(des,route);
+    factory->setSource(des);
+   
+    _writer->flush(); // set significant motion duration
 }
 
 StatusType AnyMotionCreator::configureInt(Route route){
     PositionInterruptFactory * factory = PositionInterruptFactory::getInstance();
-    PositionDescriptor * des = describe();
-    describeOut();
-    writeReg(des, &currentEvent);
-    
-    factory->create(route, des);
+    PositionDescriptor * des = _prototype->getDes();
+    writeReg();
+    _standartConfig(des, route, factory);
+    factory->setSource(des);
     _writer->flush();
 
 }
 
-void AnyMotionCreator::writeReg(PositionDescriptor * des,event::AnyMotion * e ){
-  
+void AnyMotionCreator::writeReg(){
+    event::AnyMotion * e =_prototype->getSetting();
     _writer->add(INTAdress::intDataPos::BMI160_SLOPE_INT_DUR_MASK, INTAdress::interruptAdress::BMI160_INT_MOTION_0_ADDR,     currentEvent.duration);    // 0x03 in INT_MOTION_0
     _writer->add(0xFF,  INTAdress::interruptAdress::BMI160_INT_MOTION_0_ADDR + 1, currentEvent.threshold);   // INT_MOTION_1, whole byte
 
 }
 
 StatusType StepDetectCreator::configureInt(Route route){
-   ModeInterruptFactory * factory = ModeInterruptFactory::getInstance();
-   ModeDescriptor * des = describe();
-   writeReg(des,&currentEvent);
-   factory->create(route, des);
-   _writer->flush();
+   SystemInterruptFactory * factory = SystemInterruptFactory::getInstance();
+   BaseDescriptor * des = _prototype->getDes();
+   writeReg(); // set step detect parametres
+   _standartConfig(des,route,factory); 
+   _writer->flush();// write step detect parametres
 
 }
 
-void StepDetectCreator::writeReg(ModeDescriptor * des,event::StepDetect * e){
+void StepDetectCreator::writeReg(){
+    event::StepDetect * e = _prototype->getSetting();
     using namespace INTAdress;
 
     struct StepPreset { uint8_t conf0, conf1; };
@@ -681,10 +624,16 @@ void StepDetectCreator::writeReg(ModeDescriptor * des,event::StepDetect * e){
 }
 
 StatusType OrientCreator::configureInt(Route route){
+    SystemInterruptFactory * factory=  SystemInterruptFactory::getInstance();
+    BaseDescriptor * des= _prototype->getDes();
+    writeReg();
+    _standartConfig(des,route, factory);
+    _writer->flush();
 
 }
 
-void OrientCreator::writeReg(ModeDescriptor* des, event::Orientation * e){
+void OrientCreator::writeReg(){
+    event::Orientation * e = _prototype->getSetting();
   // INT_ORIENT_0
     _writer->add(BMI160_ORIENT_MODE_MASK,  BMI160_INT_ORIENT_0_ADDR, e->mode);            // bits 1:0
     _writer->add(BMI160_ORIENT_BLOCK_MASK, BMI160_INT_ORIENT_0_ADDR, e->blocking);        // bits 3:2
@@ -699,11 +648,21 @@ void OrientCreator::writeReg(ModeDescriptor* des, event::Orientation * e){
 }
 
 StatusType TapCreator::configureInt(Route route){
+    PositionInterruptFactory * factory=  PositionInterruptFactory::getInstance();
+    SystemInterruptFactory * factorySys = SystemInterruptFactory::getInstance();
+    PositionDescriptor * des= _prototype->getDes();
+    writeReg();
+    factorySys->enableEvent(des);
+    _pins.setIntSignal(route);
+    factory->mapFeatureInterrupt(des, route);
+    factory->setSource(des);
+    _writer->flush(); // write tap params
 
 
 }
 
-void TapCreator::writeReg(PositionDescriptor * des,event::Tap * e){
+void TapCreator::writeReg(){
+    event::Tap * e = _prototype->getSetting();
     if( e->double_tap)
         _writer->add(BMI160_TAP_DUR_MASK,INTAdress::interruptAdress::BMI160_INT_TAP_0_ADDR, static_cast<uint8_t>(e->window));
     _writer->add(BMI160_TAP_SHOCK_DUR_MASK,INTAdress::interruptAdress::BMI160_INT_TAP_0_ADDR, static_cast<uint8_t>(e->shock));
@@ -714,22 +673,37 @@ void TapCreator::writeReg(PositionDescriptor * des,event::Tap * e){
 }
 
 StatusType FlatCreator::configureInt(Route route){
+    SystemInterruptFactory * factory=  SystemInterruptFactory::getInstance();
+    BaseDescriptor * des= _prototype->getDes();
+    writeReg();
+    _standartConfig(des,route, factory);
+    _writer->flush();
+
     
 }
-void FlatCreator::writeReg(ModeDescriptor * des, event::Flat * e){
-
-    _writer->add(BMI160_FLAT_HOLD_TIME_MASK,des->modeAdress,e->hold);
-    _writer->add(BMI160_FLAT_HYST_MASK,des->modeAdress,e->hysteresis_raw);
+void FlatCreator::writeReg(){
+    event::Flat * e = _prototype->getSetting();
+    _writer->add(BMI160_FLAT_HOLD_TIME_MASK,INTAdress::interruptAdress::BMI160_INT_FLAT_0_ADDR,e->hold);
+    _writer->add(BMI160_FLAT_HYST_MASK,INTAdress::interruptAdress::BMI160_INT_FLAT_0_ADDR,e->hysteresis_raw);
     _writer->add(BMI160_FLAT_THRES_MASK, INTAdress::interruptAdress::BMI160_INT_FLAT_1_ADDR, e->theta_raw);
 
 }
 
-StatusType LowGCreator ::configureInt(PositionDescriptor * des, event::LowG * e){
-   
+StatusType LowGCreator ::configureInt(Route route){
+    PositionInterruptFactory * factory=  PositionInterruptFactory::getInstance();
+    SystemInterruptFactory * factorySys = SystemInterruptFactory::getInstance();
+    PositionDescriptor * des= _prototype->getDes();
+    writeReg();
+    factorySys->enableEvent(des);
+    _pins.setIntSignal(route);
+    factory->mapFeatureInterrupt(des, route);
+    factory->setSource(des);
+    _writer->flush(); // write low g params and duration
 
 }
 
-void LowGCreator ::writeReg(PositionDescriptor * des, event::LowG *e){
+void LowGCreator ::writeReg(){
+    event::LowG * e = _prototype->getSetting();
     _writer->add(BMI160_LOW_G_HYST_MASK,INTAdress::interruptAdress::BMI160_INT_LOWHIGH_2_ADDR,e->hysteresisRaw);
     _writer->add(BMI160_LOW_G_LOW_MODE_MASK,INTAdress::interruptAdress::BMI160_INT_LOWHIGH_2_ADDR, e->allAxes);
     _writer->add(0xFF,INTAdress::interruptAdress::BMI160_INT_LOWHIGH_0_ADDR, e->durationMs);
@@ -737,10 +711,20 @@ void LowGCreator ::writeReg(PositionDescriptor * des, event::LowG *e){
 }
 
 StatusType HighGCreator::configureInt(Route route){
+  PositionInterruptFactory * factory=  PositionInterruptFactory::getInstance();
+  
+    PositionDescriptor * des= _prototype->getDes();
+    writeReg();
+    factory->enableEvent(des);
+    _pins.setIntSignal(route);
+    factory->mapFeatureInterrupt(des, route);
+    factory->setSource(des);
+    _writer->flush(); // write high g params
 
 }
 
-void HighGCreator :: writeReg(PositionDescriptor * des, event::HighG * e){
+void HighGCreator :: writeReg(){
+    event::HighG * e = _prototype->getSetting();
     _writer->add(BMI160_HIGH_G_HYST_MASK,INTAdress::interruptAdress::BMI160_INT_LOWHIGH_0_ADDR,e->hysteresisRaw );
     _writer->add(0xFF,INTAdress::interruptAdress::BMI160_INT_LOWHIGH_1_ADDR,e->durationMs);
     _writer->add(0xFF,INTAdress::interruptAdress::BMI160_INT_LOWHIGH_2_ADDR,e->thresholdMg);
@@ -748,10 +732,20 @@ void HighGCreator :: writeReg(PositionDescriptor * des, event::HighG * e){
 
 
 StatusType FIFOFullCreator ::configureInt(Route route){
+    SystemInterruptFactory * factory = SystemInterruptFactory::getInstance();
+    BaseDescriptor * des = _prototype->getDes();
+    factory->enableEvent(des);
+    _pins.setIntSignal(route);
+    factory->mapHardwareInterrupt(des, route);
 
 }
 
 StatusType FIFOWatermarkCreator::configureInt(Route route){
+    SystemInterruptFactory * factory = SystemInterruptFactory::getInstance();
+    BaseDescriptor * des = _prototype->getDes();
+    factory->enableEvent(des);
+    _pins.setIntSignal(route);
+    factory->mapHardwareInterrupt(des, route);
 
 }
 
@@ -765,19 +759,20 @@ StatusType FIFOWatermarkCreator::_setConfigWM(uint8_t data){
 
  // ------Descripiting each interrupt ---------
 
-BaseDescriptor* DataReadyCreator ::describe(){
+void DataReady ::describe(){
 
-    return new BaseDescriptor(
+    _des= new BaseDescriptor(
         INTAdress::interruptAdress::BMI160_INT_ENABLE_1_ADDR,
         INTAdress::enable::intEn1::BMI160_DATA_RDY_INT_EN_MASK,
         {INTAdress::interruptAdress::BMI160_INT_MAP_1_ADDR, INTAdress::mask::BMI160_INT1_DATA_READY_MASK},
         {INTAdress::interruptAdress::BMI160_INT_MAP_1_ADDR, INTAdress::mask::BMI160_INT2_DATA_READY_MASK},
-        INTAdress::pos::dataReadyEnable
+        INTAdress::pos::dataReadyEnable,
+        read::ST_DRDY
     );
 
 }
 
-PositionDescriptor * NoMotionCreator::describe(){
+void NoMotion::describe(){
     RegBit mask1 ={INTAdress::interruptAdress::BMI160_INT_MAP_0_ADDR,INTAdress::mask::BMI160_INT1_NO_MOTION_MASK};
     RegBit mask2 ={INTAdress::interruptAdress::BMI160_INT_MAP_2_ADDR,INTAdress::mask::BMI160_INT2_NO_MOTION_MASK};
 
@@ -785,12 +780,13 @@ PositionDescriptor * NoMotionCreator::describe(){
             | (currentEvent.y ? INTAdress::enable::dim::BMI160_Y_INT_EN_MASK : 0)
             | (currentEvent.z ? INTAdress::enable::dim::BMI160_Z_INT_EN_MASK : 0);
 
-    return new PositionDescriptor(INTAdress::interruptAdress::BMI160_INT_ENABLE_2_ADDR,
+    _des=new PositionDescriptor(INTAdress::interruptAdress::BMI160_INT_ENABLE_2_ADDR,
             axes,
             mask1,
             mask2,
             INTAdress::intDataReg::BMI160_MOTION_SRC_INT_MASK,
             INTAdress::pos::noDataEnable,
+            read::ST_NO_MOTION,
             INTAdress::pos::motionsSource
       
 
@@ -798,32 +794,24 @@ PositionDescriptor * NoMotionCreator::describe(){
  
 }
 
-// InterruptOutputDes NoMotionCreator::describeOut(){
-//     h::InfoDes x= {read::ST_ANYM_FIRST_X, h::infoDes::member(NoMotion,&NoMotion::x)};
 
-//     std::vector<h::InfoDes> vec = (x,read::ST_ANYM_FIRST_Y, &NoMotion::y,read::ST_ANYM_FIRST_Z, &NoMotion::z);
-
-//     return  InterruptOutputDes(read::ST_NO_MOTION,vec);
-
-// }
-
-
-PositionDescriptor * SigMotionCreator::describe(){
+void SigMotion::describe(){
     RegBit mask1 ={INTAdress::interruptAdress::BMI160_INT_MAP_0_ADDR,INTAdress::mask::BMI160_INT1_NO_MOTION_MASK};
     RegBit mask2 ={INTAdress::interruptAdress::BMI160_INT_MAP_2_ADDR,INTAdress::mask::BMI160_INT2_NO_MOTION_MASK};
 
 
-    return new PositionDescriptor(INTAdress::interruptAdress::BMI160_INT_ENABLE_2_ADDR, 
+    _des= new PositionDescriptor(INTAdress::interruptAdress::BMI160_INT_ENABLE_2_ADDR, 
         INTAdress::enable::intEn0::BMI160_SIG_MOTION_INT_EN_MASK,
             mask1,
             mask2,
             INTAdress::intDataReg::BMI160_MOTION_SRC_INT_MASK,
             INTAdress::pos::noDataEnable,
+            read::ST_SIG_MOT,
             INTAdress::pos::motionsSource
     );
 }
 
-PositionDescriptor * AnyMotionCreator::describe(){
+void AnyMotion::describe(){
 
     RegBit mask1 ={INTAdress::interruptAdress::BMI160_INT_MAP_0_ADDR,INTAdress::mask::BMI160_INT1_NO_MOTION_MASK};
     RegBit mask2 ={INTAdress::interruptAdress::BMI160_INT_MAP_2_ADDR,INTAdress::mask::BMI160_INT2_NO_MOTION_MASK};
@@ -832,138 +820,225 @@ PositionDescriptor * AnyMotionCreator::describe(){
             | (currentEvent.y ? INTAdress::enable::dim::BMI160_Y_INT_EN_MASK : 0)
             | (currentEvent.z ? INTAdress::enable::dim::BMI160_Z_INT_EN_MASK : 0);
 
-    return new PositionDescriptor( INTAdress::interruptAdress::BMI160_INT_ENABLE_2_ADDR, 
+    _des=new PositionDescriptor( INTAdress::interruptAdress::BMI160_INT_ENABLE_2_ADDR, 
             axes,
             mask1,
             mask2,
             INTAdress::intDataReg::BMI160_MOTION_SRC_INT_MASK,
             INTAdress::pos::noDataEnable,
+            read::ST_ANY_MOT,
             INTAdress::pos::motionsSource
     );
 }
 
-ModeDescriptor* StepDetectCreator ::describe(){
+void StepDetect ::describe(){
 
-    return new ModeDescriptor( 
+    _des= new BaseDescriptor( 
         INTAdress::interruptAdress::BMI160_INT_ENABLE_2_ADDR, INTAdress::enable::intEn2::BMI160_STEP_DETECT_INT_EN_MASK,
         {INTAdress::interruptAdress::BMI160_INT_MAP_0_ADDR, INTAdress::mask::BMI160_INT1_LOW_STEP_DETECT_MASK},
         {INTAdress::interruptAdress::BMI160_INT_MAP_2_ADDR, INTAdress::mask::BMI160_INT2_LOW_STEP_DETECT_MASK},
         INTAdress::pos::stepDetectEnable,
-        INTAdress::mask::BMI160_INT_STEP_CONFIG_0_ADDR
+        read::ST_STEP
 
     );
 
 }
 
-ModeDescriptor* OrientCreator::describe(){
-    return new  ModeDescriptor(
+void Orient::describe(){
+    _des= new BaseDescriptor(
         INTAdress::interruptAdress::BMI160_INT_ENABLE_0_ADDR,INTAdress::enable::intEn0::BMI160_ORIENT_INT_EN_MASK,
         {INTAdress::interruptAdress::BMI160_INT_MAP_0_ADDR, INTAdress::mask::BMI160_INT1_ORIENT_MASK},
         {INTAdress::interruptAdress::BMI160_INT_MAP_2_ADDR, INTAdress::mask::BMI160_INT2_ORIENT_MASK},
-        INTAdress::interruptAdress::BMI160_INT_ORIENT_0_ADDR,
-        INTAdress::pos::orientEnable
+        // INTAdress::interruptAdress::BMI160_INT_ORIENT_0_ADDR,
+        INTAdress::pos::orientEnable,
+        read::ST_ORIENT
     );
 
 }
 
-PositionDescriptor * TapCreator::describe(){
-    const uint8_t tap = this->currentEvent.double_tap ? INTAdress::enable::intEn0::BMI160_DOUBLE_TAP_INT_EN_MASK : INTAdress::enable::intEn0::BMI160_SINGLE_TAP_INT_EN_MASK;
+void Tap::describe(){
+    const uint8_t tap = currentEvent.double_tap ? INTAdress::enable::intEn0::BMI160_DOUBLE_TAP_INT_EN_MASK : INTAdress::enable::intEn0::BMI160_SINGLE_TAP_INT_EN_MASK;
     RegBit single1 = {INTAdress::interruptAdress::BMI160_INT_MAP_0_ADDR, INTAdress::mask::BMI160_INT1_DOUBLE_TAP_MASK};
     RegBit double1 ={INTAdress::interruptAdress::BMI160_INT_MAP_0_ADDR, INTAdress::mask::BMI160_INT1_DOUBLE_TAP_MASK};
 
     RegBit single2 ={INTAdress::interruptAdress::BMI160_INT_MAP_2_ADDR, INTAdress::mask::BMI160_INT2_DOUBLE_TAP_MASK};
     RegBit double2 ={ INTAdress::interruptAdress::BMI160_INT_MAP_2_ADDR, INTAdress::mask::BMI160_INT2_SINGLE_TAP_MASK }; 
 
-    RegBit map1 = (this->currentEvent.double_tap) ? single1:double1;
-    RegBit map2 = this->currentEvent.double_tap? single2:double2;
+    RegBit map1 = (currentEvent.double_tap) ? single1:double1;
+    RegBit map2 = currentEvent.double_tap? single2:double2;
 
-    const uint8_t enablePos = this->currentEvent.double_tap ? INTAdress::pos::doubleTapEnable  :INTAdress::pos::singleTapEnable;
-    return new  PositionDescriptor(
+    const uint8_t enablePos = currentEvent.double_tap ? INTAdress::pos::doubleTapEnable  :INTAdress::pos::singleTapEnable;
+    _des= new PositionDescriptor(
         INTAdress::interruptAdress::BMI160_INT_ENABLE_0_ADDR,
         tap,
         map1,
         map2,
         INTAdress::intDataReg::BMI160_TAP_SRC_INT_MASK,
         enablePos,
+        read::ST_TAP_SIGN,
         INTAdress::pos::tapSource
         
        
     );
 }
 
-ModeDescriptor * FlatCreator::describe(){
-   return new ModeDescriptor(
+void Flat::describe(){
+   _des= new BaseDescriptor(
         INTAdress::interruptAdress::BMI160_INT_ENABLE_0_ADDR,INTAdress::enable::intEn0::BMI160_FLAT_INT_EN_MASK,      
         {INTAdress::interruptAdress::BMI160_INT_MAP_0_ADDR, INTAdress::mask::BMI160_INT1_FLAT_MASK},   
         {INTAdress::interruptAdress::BMI160_INT_MAP_2_ADDR, INTAdress::mask::BMI160_INT2_FLAT_MASK}, 
         INTAdress::pos::flatEnable,
-        INTAdress::interruptAdress::BMI160_INT_FLAT_0_ADDR
+        read::ST_FLAT
         
     );
 }
 
-PositionDescriptor * LowGCreator::describe(){
-    return new PositionDescriptor(
+void LowG::describe(){
+    _des =new PositionDescriptor(
         INTAdress::interruptAdress::BMI160_INT_ENABLE_1_ADDR, INTAdress::enable::intEn1::BMI160_LOW_G_INT_EN_MASK, 
         {INTAdress::interruptAdress::BMI160_INT_MAP_0_ADDR, INTAdress::mask::BMI160_INT1_LOW_G_MASK},   
         {INTAdress::interruptAdress::BMI160_INT_MAP_2_ADDR, INTAdress::mask::BMI160_INT2_LOW_G_MASK}, 
         INTAdress::pos::lowGEnable,
+        read::ST_LOW_G,
         INTAdress::intDataReg::BMI160_LOW_HIGH_SRC_INT_MASK,
         INTAdress::pos::lowHighSource
 
     );
 }
-PositionDescriptor* HighGCreator::describe(){
-    const uint8_t axes = (this->currentEvent.x ? INTAdress::enable::dim::BMI160_X_INT_EN_MASK : 0)
-            | (this->currentEvent.y ? INTAdress::enable::dim::BMI160_Y_INT_EN_MASK : 0)
-            | (this->currentEvent.z ? INTAdress::enable::dim::BMI160_Z_INT_EN_MASK : 0);
-    return new PositionDescriptor(
+void HighG::describe(){
+    const uint8_t axes = (currentEvent.x ? INTAdress::enable::dim::BMI160_X_INT_EN_MASK : 0)
+            | (currentEvent.y ? INTAdress::enable::dim::BMI160_Y_INT_EN_MASK : 0)
+            | (currentEvent.z ? INTAdress::enable::dim::BMI160_Z_INT_EN_MASK : 0);
+    _des= new PositionDescriptor(
         INTAdress::interruptAdress::BMI160_INT_ENABLE_1_ADDR,
         axes,
         {INTAdress::interruptAdress::BMI160_INT_MAP_0_ADDR, INTAdress::mask::BMI160_INT1_HIGH_G_MASK},   
         {INTAdress::interruptAdress::BMI160_INT_MAP_2_ADDR, INTAdress::mask::BMI160_INT2_HIGH_G_MASK},
-        INTAdress::pos::lowHighSource,
+        INTAdress::pos::lowGEnable,
+        read::ST_HIGH_G,
         INTAdress::intDataReg::BMI160_LOW_HIGH_SRC_INT_MASK,
         INTAdress::pos::lowHighSource
     );
 }
 
-BaseDescriptor *FIFOFullCreator::describe(){
-    return new BaseDescriptor(
+void FIFOFull::describe(){
+    _des= new BaseDescriptor(
         INTAdress::interruptAdress::BMI160_INT_ENABLE_1_ADDR,
         fifo::BMI160_FIFO_FULL_INT_MASK,
         {INTAdress::interruptAdress::BMI160_INT_MAP_1_ADDR, INTAdress::mask::BMI160_INT1_FIFO_FULL_MASK},   // 0x20
         {INTAdress::interruptAdress::BMI160_INT_MAP_1_ADDR, INTAdress::mask::BMI160_INT2_FIFO_FULL_MASK},   // 0x02
-        INTAdress::pos::fifoFullEnable
+        INTAdress::pos::fifoFullEnable,
+        read::ST_FIFO_FULL
     );
 }
 
-BaseDescriptor* FIFOWatermarkCreator::describe(){
-    return new BaseDescriptor(
+void FIFOWatermark::describe(){
+    _des=  new BaseDescriptor(
         INTAdress::interruptAdress::BMI160_INT_ENABLE_1_ADDR,
         fifo::BMI160_FIFO_WTM_INT_MASK  ,
         {INTAdress::interruptAdress::BMI160_INT_MAP_1_ADDR, INTAdress::mask::BMI160_INT1_FIFO_WM_MASK},   // 0x20
         {INTAdress::interruptAdress::BMI160_INT_MAP_1_ADDR, INTAdress::mask::BMI160_INT2_FIFO_WM_MASK},   // 0x02
-        INTAdress::pos::fifoWMEnable
+        INTAdress::pos::fifoWMEnable,
+        read::ST_FIFO_WM
     );
 
 }
 
-
-//  ------- Setting functions for specific events ---------
-
-void NoMotion::update(fifoRead out){
-    fired =out.data[read::ST_NO_MOTION.byte] & read::ST_NO_MOTION.mask;
-  
+void DataReady::describeIntPin(Route route){
+    _intPinInfo= {
+        route,
+        h::Events::DataReady,
+        h::Type::standart
+    };
+}
+void NoMotion::describeIntPin(Route route){
+    _intPinInfo= {
+        route,
+        h::Events::NoMotion,
+        h::Type::standart
+    };
+}
+void AnyMotion::describeIntPin(Route route){
+    _intPinInfo= {
+        route,
+        h::Events::AnyMotion,
+        h::Type::standart
+    };
+}
+void SigMotion::describeIntPin(Route route){
+    _intPinInfo= {
+        route,
+        h::Events::NoMotion,
+        h::Type::rare
+    };
+}
+void StepDetect::describeIntPin(Route route){
+    _intPinInfo= {
+        route,
+        h::Events::StepDetect,
+        h::Type::standart
+    };
 }
 
-void SigMotion::update(fifoRead out){
-    fired = out.data[read::ST_SIG_MOT.byte] & read::ST_SIG_MOT.mask;
- 
+void Tap::describeIntPin(Route route){
+    _intPinInfo= {
+        route,
+        h::Events::Tap,
+        h::Type::rare
+    };
 }
+
+void Orient::describeIntPin(Route route){
+    _intPinInfo= {
+        route,
+        h::Events::Orientation,
+        h::Type::rare
+    };
+}
+
+void Flat::describeIntPin(Route route){
+    _intPinInfo= {
+        route,
+        h::Events::Flat,
+        h::Type::rare
+    };
+}
+void LowG::describeIntPin(Route route){
+    _intPinInfo= {
+        route,
+        h::Events::LowG,
+        h::Type::rare
+    };
+}
+
+void HighG::describeIntPin(Route route){
+    _intPinInfo= {
+        route,
+        h::Events::HighG,
+        h::Type::rare
+    };
+}
+
+void FIFOWatermark::describeIntPin(Route route){
+    _intPinInfo= {
+        route,
+        h::Events::FifoWM,
+        h::Type::standart
+    };
+}
+
+void FIFOFull::describeIntPin(Route route){
+    _intPinInfo= {
+        route,
+        h::Events::FifoFull,
+        h::Type::rare
+    };
+}
+
+
 
 void AnyMotion::update(fifoRead out){
-    fired = out.data[read::ST_ANY_MOT.byte] & read::ST_ANY_MOT.mask;
+    Interrupt::update(out);
     if (!fired ) return;
 
     x= out.data[read::ST_ANYM_FIRST_X.byte] & read::ST_ANYM_FIRST_X.mask;
@@ -972,32 +1047,34 @@ void AnyMotion::update(fifoRead out){
 }
 
 void StepDetect::update(fifoRead out){
-    fired= out.data[read::ST_STEP.byte] & read::ST_STEP.mask;
-
+    Interrupt::update(out);
+    if (!fired) return;
     if (_getSteps() !=BMI160_OK);
 
 }
 
 StatusType StepDetect::_getSteps(){
     uint8_t buf[2] = {};
-    StatusType rslt = reg->BMIGetRegs(BMI160_STEP_COUNT_0_ADDR, buf, 2);   // one burst for both bytes
+    StatusType rslt = reg->BMIGetRegs(INTAdress::interruptAdress::BMI160_INT_STEP_CNT_0_ADDR , buf, 2);   // one burst for both bytes
     if (rslt != BMI160_OK) return rslt;
+    
 
     steps = static_cast<uint16_t>(buf[1]) << 8 | buf[0];                   // high byte is [1], low byte is [0]
     return rslt;
 }
 
 void Orient::update(fifoRead out){
-    fired= out.data[read::ST_ORIENT.byte] & read::ST_ORIENT.mask;
+    Interrupt::update(out);
+    if (!fired) return;
     facingDown = out.data[read::ST_ORIENT_Z.byte] & read::ST_ORIENT_Z.mask;
     facing = static_cast<event::OrientationFacing>((out.data[read::ST_ORIENT_XY.byte] & read::ST_ORIENT_XY.mask) >> 4);
 
 }
 
 void Tap::update(fifoRead out){
+    Interrupt::update(out);
     singleTap= out.data[read::ST_STAP.byte] & read::ST_STAP.mask;
     doubleTap = out.data[read::ST_DTAP.byte]& read::ST_DTAP.mask;
-    fired= singleTap | doubleTap;
 
     x= out.data[read::ST_TAP_FIRST_X.byte] & read::ST_TAP_FIRST_X.mask;
     y = out.data[read::ST_TAP_FIRST_Y.byte] & read::ST_TAP_FIRST_Y.mask;
@@ -1006,17 +1083,13 @@ void Tap::update(fifoRead out){
 }
 
 void Flat::update(fifoRead out){
-    fired = out.data[read::ST_FLAT.byte]& read::ST_FLAT.mask;
+    Interrupt::update(out);
     currentlyFlat = out.data[read::ST_FLAT_NOW.byte] & read::ST_FLAT_NOW.mask;
 }
 
-void LowG ::update(fifoRead out){
-    fired = out.data[read::ST_LOW_G.byte]& read::ST_LOW_G.mask;
-
-}
 
 void HighG:: update(fifoRead out){
-    fired = out.data[read::ST_HIGH_G.byte]& read::ST_HIGH_G.mask;
+    Interrupt::update(out);
     x= out.data[read::ST_HIGH_FIRST_X.byte] & read::ST_HIGH_FIRST_X.mask;
     y= out.data[read::ST_HIGH_FIRST_Y.byte] & read::ST_ANYM_FIRST_Y.mask;
     z = out.data[read::ST_HIGH_FIRST_Z.byte]& read::ST_HIGH_FIRST_Z.mask;
@@ -1024,314 +1097,311 @@ void HighG:: update(fifoRead out){
     direction = negative ? event::Direction::Negative : event::Direction::Positive;
 
 }
-void DataReady::update(fifoRead out){
-    fired = out.data[read::ST_DRDY.byte] & read::ST_DRDY.mask;
-}
 
-StatusType NoMotion::_setDuration(PositionDescriptor * des){
+// StatusType NoMotion::_setDuration(PositionDescriptor * des){
    
-    uint8_t data = 0;
-    uint8_t temp = 0;
-    uint8_t temp_1 = 0;
-    uint8_t data_array[2] = { 0 };
+//     uint8_t data = 0;
+//     uint8_t temp = 0;
+//     uint8_t temp_1 = 0;
+//     uint8_t data_array[2] = { 0 };
 
-    // testing int 0 motion adress
-    StatusType rslt = reg->BMIGetRegs(des->dur.reg, &data, 1);
-    if (rslt != BMI160_OK) return rslt;
+//     // testing int 0 motion adress
+//     StatusType rslt = reg->BMIGetRegs(des->dur.reg, &data, 1);
+//     if (rslt != BMI160_OK) return rslt;
     
   
-    data = helper::setField(data,des->dur.mask,2,currentEvent.duration);
+//     data = helper::setField(data,des->dur.mask,2,currentEvent.duration);
   
-    rslt = reg->BMISetRegs(des->dur.reg, &data, 1); // NO MOTION 0 adress
-    if (rslt != BMI160_OK) return rslt;
+//     rslt = reg->BMISetRegs(des->dur.reg, &data, 1); // NO MOTION 0 adress
+//     if (rslt != BMI160_OK) return rslt;
         
-    uint8_t reg_addr = INTAdress::interruptAdress::BMI160_INT_MOTION_3_ADDR;
-    rslt = reg->BMIGetRegs(reg_addr, &data, 1);
-    if (rslt == BMI160_OK) return rslt;
+//     uint8_t reg_addr = INTAdress::interruptAdress::BMI160_INT_MOTION_3_ADDR;
+//     rslt = reg->BMIGetRegs(reg_addr, &data, 1);
+//     if (rslt == BMI160_OK) return rslt;
             
-    temp = data & ~INTAdress::intDataPos::BMI160_NO_MOTION_SEL_BIT_MASK;
+//     temp = data & ~INTAdress::intDataPos::BMI160_NO_MOTION_SEL_BIT_MASK;
            
-    temp_1 = (currentEvent.mode & INTAdress::intDataPos::BMI160_NO_MOTION_SEL_BIT_MASK); // no motion selection bits
-    data = (temp | temp_1);
-    data_array[1] = data;
+//     temp_1 = (currentEvent.mode & INTAdress::intDataPos::BMI160_NO_MOTION_SEL_BIT_MASK); // no motion selection bits
+//     data = (temp | temp_1);
+//     data_array[1] = data;
 
                
-    data_array[0] = helper::setField(data, 0xFC, 2, des->dur.mask);
-    reg_addr = INTAdress::interruptAdress::BMI160_INT_MOTION_2_ADDR;  // no motion threshold 
+//     data_array[0] = helper::setField(data, 0xFC, 2, des->dur.mask);
+//     reg_addr = INTAdress::interruptAdress::BMI160_INT_MOTION_2_ADDR;  // no motion threshold 
 
-    //  writing data to INT_MOTION 2 and INT_MOTION 3
-    //   address simultaneously
-    rslt = reg->BMISetRegs(reg_addr, data_array, 2);
+//     //  writing data to INT_MOTION 2 and INT_MOTION 3
+//     //   address simultaneously
+//     rslt = reg->BMISetRegs(reg_addr, data_array, 2);
                  
-    return rslt;
+//     return rslt;
 
-}
+// }
 
-uint8_t SigMotion::_maskOperator(BaseDescriptor *des ){
-    return (7 & des->enableMask);
-}
+// uint8_t SigMotion::_maskOperator(BaseDescriptor *des ){
+//     return (7 & des->enableMask);
+// }
 
-StatusType SigMotion::_setDuration(PositionDescriptor * des){
+// StatusType SigMotion::_setDuration(PositionDescriptor * des){
     
-    // threshold is same field as for any motion
-    uint8_t data =helper::setField(data, 0xFC, 2, des->dur.mask);
+//     // threshold is same field as for any motion
+//     uint8_t data =helper::setField(data, 0xFC, 2, des->dur.mask);
 
-   // write data to int 1 motion adress
-    StatusType rslt = reg->BMISetRegs(des->dur.reg, &data, 1);
-    if (rslt != BMI160_OK)return rslt;
+//    // write data to int 1 motion adress
+//     StatusType rslt = reg->BMISetRegs(des->dur.reg, &data, 1);
+//     if (rslt != BMI160_OK)return rslt;
     
-    // test int motion 3 register 
-    rslt = reg->BMIGetRegs(INTAdress::interruptAdress::BMI160_INT_MOTION_3_ADDR, &data, 1);
-    if (rslt != BMI160_OK) return rslt;
+//     // test int motion 3 register 
+//     rslt = reg->BMIGetRegs(INTAdress::interruptAdress::BMI160_INT_MOTION_3_ADDR, &data, 1);
+//     if (rslt != BMI160_OK) return rslt;
  
 
-    data = helper::setField(data,  BMI160_SIG_MOTION_SEL_MASK, 1, 1); // select significant motion (BMI160_SIG_MOTION_SEL_MASK)
-    data = helper::setField(data, BMI160_SIG_MOTION_SKIP_MASK, 2, static_cast<uint8_t>(this->currentEvent.skip));  // BMI160_SIG_MOTION_SKIP_MASK, 2 bits
-    data = helper::setField(data, BMI160_SIG_MOTION_PROOF_MASK , 4, static_cast<uint8_t>(this->currentEvent.proof));   
+//     data = helper::setField(data,  BMI160_SIG_MOTION_SEL_MASK, 1, 1); // select significant motion (BMI160_SIG_MOTION_SEL_MASK)
+//     data = helper::setField(data, BMI160_SIG_MOTION_SKIP_MASK, 2, static_cast<uint8_t>(this->currentEvent.skip));  // BMI160_SIG_MOTION_SKIP_MASK, 2 bits
+//     data = helper::setField(data, BMI160_SIG_MOTION_PROOF_MASK , 4, static_cast<uint8_t>(this->currentEvent.proof));   
 
-    rslt = reg->BMISetRegs(INTAdress::interruptAdress::BMI160_INT_MOTION_3_ADDR, &data, 1);
+//     rslt = reg->BMISetRegs(INTAdress::interruptAdress::BMI160_INT_MOTION_3_ADDR, &data, 1);
         
-    return rslt;
-}
+//     return rslt;
+// }
 
-StatusType AnyMotion::_setDuration(PositionDescriptor* des){
+// StatusType AnyMotion::_setDuration(PositionDescriptor* des){
    
-    uint8_t data = 0;
-    uint8_t temp = 0;
-    uint8_t data_array[2] = { 0 };
-    uint8_t dur;
+//     uint8_t data = 0;
+//     uint8_t temp = 0;
+//     uint8_t data_array[2] = { 0 };
+//     uint8_t dur;
 
-    /* Configure Int Motion 0 register */
-    StatusType rslt = reg->BMIGetRegs(des->dur.reg, &data, 1);
-    if (rslt == BMI160_OK)
-    {
-        /* slope duration */
-        dur = this->currentEvent.duration;
+//     /* Configure Int Motion 0 register */
+//     StatusType rslt = reg->BMIGetRegs(des->dur.reg, &data, 1);
+//     if (rslt == BMI160_OK)
+//     {
+//         /* slope duration */
+//         dur = this->currentEvent.duration;
 
-        temp = data & ~des->dur.mask;
-        data = temp | (dur & des->source);
+//         temp = data & ~des->dur.mask;
+//         data = temp | (dur & des->source);
 
-        data_array[0] = data;
+//         data_array[0] = data;
 
-        /* add slope threshold */
-        data_array[1] = helper::setField(data, 0x03, 0, des->dur.mask);
+//         /* add slope threshold */
+//         data_array[1] = helper::setField(data, 0x03, 0, des->dur.mask);
 
-        /* INT MOTION 0 and INT MOTION 1 address lie consecutively,
-         * hence writing data to respective registers at one go */
+//         /* INT MOTION 0 and INT MOTION 1 address lie consecutively,
+//          * hence writing data to respective registers at one go */
 
-        rslt = reg->BMISetRegs(des->dur.reg, data_array, 2);
-    }
+//         rslt = reg->BMISetRegs(des->dur.reg, data_array, 2);
+//     }
 
-    return rslt;
+//     return rslt;
 
-}
+// }
 
 
 
-StatusType StepDetect::_setMode(ModeDescriptor * des){
-    StatusType rslt;
-    uint8_t data[2] = { 0 };
+// StatusType StepDetect::_setMode(ModeDescriptor * des){
+//     StatusType rslt;
+//     uint8_t data[2] = { 0 };
 
-    switch (this->currentEvent.mode){
-        case StepModes::Normal:
-            data[0] = 0x15;
-            data[1] = 0x03;
-            break;
-        case StepModes::Sensitive:
-            data[0] = 0x2D;
-            data[1] = 0x00;
-            break;
-        case StepModes::Robust:
-            data[0] = 0x1D;
-            data[1] = 0x07;
-            break;
-        case StepModes::UserDefine:
-            rslt = reg->BMIGetRegs(des->modeAdress, &data[0], 2);
-            if (rslt == BMI160_OK)
-            {
+//     switch (this->currentEvent.mode){
+//         case StepModes::Normal:
+//             data[0] = 0x15;
+//             data[1] = 0x03;
+//             break;
+//         case StepModes::Sensitive:
+//             data[0] = 0x2D;
+//             data[1] = 0x00;
+//             break;
+//         case StepModes::Robust:
+//             data[0] = 0x1D;
+//             data[1] = 0x07;
+//             break;
+//         case StepModes::UserDefine:
+//             rslt = reg->BMIGetRegs(des->modeAdress, &data[0], 2);
+//             if (rslt == BMI160_OK)
+//             {
                
-                data[0] = helper::setField(data[0], BMI160_STEP_DETECT_MIN_THRES_MASK, 3, BMI160_INT_STEP_CONFIG_0_ADDR);
-                data[0] = helper::setField(data[0], BMI160_STEP_DETECT_STEPTIME_MIN_MASK,  0,  BMI160_INT_STEP_CONFIG_0_ADDR);
-                data[1] = helper::setField(data[1], BMI160_STEP_MIN_BUF_MASK,   0,  BMI160_INT_STEP_CONFIG_1_ADDR);
+//                 data[0] = helper::setField(data[0], BMI160_STEP_DETECT_MIN_THRES_MASK, 3, BMI160_INT_STEP_CONFIG_0_ADDR);
+//                 data[0] = helper::setField(data[0], BMI160_STEP_DETECT_STEPTIME_MIN_MASK,  0,  BMI160_INT_STEP_CONFIG_0_ADDR);
+//                 data[1] = helper::setField(data[1], BMI160_STEP_MIN_BUF_MASK,   0,  BMI160_INT_STEP_CONFIG_1_ADDR);
 
-         }
+//          }
 
-    }
+//     }
 
-    rslt = reg->BMISetRegs(des->modeAdress, data, 2);
+//     rslt = reg->BMISetRegs(des->modeAdress, data, 2);
 
-    return rslt;
+//     return rslt;
 
-}
+// }
 
 
 
-StatusType Tap::_setDuration(PositionDescriptor* des){
+// StatusType Tap::_setDuration(PositionDescriptor* des){
   
     
-    uint8_t data = 0;
-    uint8_t dataArray[2] = { 0 };
-    uint8_t dur, shock, quiet, thres;
+//     uint8_t data = 0;
+//     uint8_t dataArray[2] = { 0 };
+//     uint8_t dur, shock, quiet, thres;
 
-    /* Configure tap 0 register for tap shock,tap quiet duration
-     * in case of single tap interrupt */
-    StatusType  rslt = reg->BMIGetRegs(des->dur.reg, dataArray, 2);
-    if (rslt == BMI160_OK)
-    {
+//     /* Configure tap 0 register for tap shock,tap quiet duration
+//      * in case of single tap interrupt */
+//     StatusType  rslt = reg->BMIGetRegs(des->dur.reg, dataArray, 2);
+//     if (rslt == BMI160_OK)
+//     {
         
-        if (this->currentEvent.double_tap)
-        {
-            dur = static_cast<uint8_t>(this->currentEvent.window);
-            data= helper::setField(data,des->dur.mask,0,dur);
-        }
+//         if (this->currentEvent.double_tap)
+//         {
+//             dur = static_cast<uint8_t>(this->currentEvent.window);
+//             data= helper::setField(data,des->dur.mask,0,dur);
+//         }
 
-        shock = static_cast<uint8_t>(this->currentEvent.shock);  
-        data = helper::setField(data,BMI160_TAP_SHOCK_DUR_MASK,6,shock); // setting shock
+//         shock = static_cast<uint8_t>(this->currentEvent.shock);  
+//         data = helper::setField(data,BMI160_TAP_SHOCK_DUR_MASK,6,shock); // setting shock
 
-        quiet = static_cast<uint8_t>(this->currentEvent.quiet);
-        data = helper::setField(data,BMI160_TAP_QUIET_DUR_MASK,7,quiet);
+//         quiet = static_cast<uint8_t>(this->currentEvent.quiet);
+//         data = helper::setField(data,BMI160_TAP_QUIET_DUR_MASK,7,quiet);
 
-        dataArray[0] = data;
-        data = dataArray[1];
+//         dataArray[0] = data;
+//         data = dataArray[1];
 
-        thres = static_cast<uint8_t>(this->currentEvent.thresholdMG);
-        data = helper::setField(data,BMI160_TAP_THRES_MASK ,0, thres);
+//         thres = static_cast<uint8_t>(this->currentEvent.thresholdMG);
+//         data = helper::setField(data,BMI160_TAP_THRES_MASK ,0, thres);
 
-        dataArray[1] = data;
+//         dataArray[1] = data;
 
-        /* TAP 0 and TAP 1 address lie consecutively,
-         * hence writing data to respective registers at one go */
+//         /* TAP 0 and TAP 1 address lie consecutively,
+//          * hence writing data to respective registers at one go */
 
-        /* Writing to Tap 0 and Tap 1 Address simultaneously */
-        rslt = reg->BMISetRegs(des->dur.reg, dataArray, 2);
-    }
+//         /* Writing to Tap 0 and Tap 1 Address simultaneously */
+//         rslt = reg->BMISetRegs(des->dur.reg, dataArray, 2);
+//     }
 
-    return rslt;
+//     return rslt;
 
-}
+// }
 
-StatusType Orient::_setMode(ModeDescriptor* des){
+// StatusType Orient::_setMode(ModeDescriptor* des){
  
-    uint8_t data = 0;
-    uint8_t dataArray[2] = { 0, 0 };
+//     uint8_t data = 0;
+//     uint8_t dataArray[2] = { 0, 0 };
 
-    /* Configuring INT_ORIENT registers */
-    StatusType rslt = reg->BMIGetRegs(des->modeAdress, dataArray, 2);
-    if (rslt == BMI160_OK)
-    {
+//     /* Configuring INT_ORIENT registers */
+//     StatusType rslt = reg->BMIGetRegs(des->modeAdress, dataArray, 2);
+//     if (rslt == BMI160_OK)
+//     {
 
-        // orientation mode
-        data = helper::setField(data,BMI160_ORIENT_MODE_MASK,0,this->currentEvent.mode);
+//         // orientation mode
+//         data = helper::setField(data,BMI160_ORIENT_MODE_MASK,0,this->currentEvent.mode);
      
-        // orientation blocking
-        data = helper::setField(data,BMI160_ORIENT_HYST_MASK,2,this->currentEvent.blocking);
+//         // orientation blocking
+//         data = helper::setField(data,BMI160_ORIENT_HYST_MASK,2,this->currentEvent.blocking);
 
-        // orientation hysterisis
-        data = helper::setField(data,BMI160_ORIENT_HYST_MASK,4,this->currentEvent.hysteresisRaw);
+//         // orientation hysterisis
+//         data = helper::setField(data,BMI160_ORIENT_HYST_MASK,4,this->currentEvent.hysteresisRaw);
             
-        dataArray[0] = data;
-        data = dataArray[1];
+//         dataArray[0] = data;
+//         data = dataArray[1];
 
-        // orientation theta
-        data = helper::setField(data,BMI160_ORIENT_THETA_MASK,0,this->currentEvent.thetaRaw);
+//         // orientation theta
+//         data = helper::setField(data,BMI160_ORIENT_THETA_MASK,0,this->currentEvent.thetaRaw);
 
-        // orientation up down
-        data = helper::setField(data,BMI160_ORIENT_UD_ENABLE,6,this->currentEvent.upDown);
+//         // orientation up down
+//         data = helper::setField(data,BMI160_ORIENT_UD_ENABLE,6,this->currentEvent.upDown);
        
-        // orientation axes
-        data= helper::setField(data,BMI160_AXES_EN_MASK,7,this->currentEvent.axesExchange);
+//         // orientation axes
+//         data= helper::setField(data,BMI160_AXES_EN_MASK,7,this->currentEvent.axesExchange);
 
-        dataArray[1] = data;
+//         dataArray[1] = data;
 
-        /* Writing data to INT_ORIENT 0 and INT_ORIENT 1
-         * registers simultaneously */
-        rslt = reg->BMISetRegs(des->modeAdress, dataArray, 2);
-    }
+//         /* Writing data to INT_ORIENT 0 and INT_ORIENT 1
+//          * registers simultaneously */
+//         rslt = reg->BMISetRegs(des->modeAdress, dataArray, 2);
+//     }
 
-    return rslt;
+//     return rslt;
 
-}
+// }
 
-StatusType Flat::_setMode(ModeDescriptor* des){
+// StatusType Flat::_setMode(ModeDescriptor* des){
   
-    uint8_t data = 0;
-    uint8_t dataArray[2] = { 0, 0 };
+//     uint8_t data = 0;
+//     uint8_t dataArray[2] = { 0, 0 };
 
-    /* Configuring INT_FLAT register */
-    StatusType rslt = reg->BMIGetRegs(des->modeAdress, dataArray, 2);
-    if (rslt == BMI160_OK)
-    {
-        // flat theta
-        data = helper::setField(data,BMI160_FLAT_THRES_MASK,0,this->currentEvent.theta_raw);
-        dataArray[0] = data;
+//     /* Configuring INT_FLAT register */
+//     StatusType rslt = reg->BMIGetRegs(des->modeAdress, dataArray, 2);
+//     if (rslt == BMI160_OK)
+//     {
+//         // flat theta
+//         data = helper::setField(data,BMI160_FLAT_THRES_MASK,0,this->currentEvent.theta_raw);
+//         dataArray[0] = data;
        
-        data = dataArray[1];
-          // flat hysterysys
-        data = helper::setField(data,BMI160_FLAT_HYST_MASK, 0, this->currentEvent.hysteresis_raw);
+//         data = dataArray[1];
+//           // flat hysterysys
+//         data = helper::setField(data,BMI160_FLAT_HYST_MASK, 0, this->currentEvent.hysteresis_raw);
 
-        // hold time
-        data= helper::setField(data,BMI160_FLAT_HOLD_TIME_MASK,4, this->currentEvent.hold);
+//         // hold time
+//         data= helper::setField(data,BMI160_FLAT_HOLD_TIME_MASK,4, this->currentEvent.hold);
       
-        dataArray[1] = data;
+//         dataArray[1] = data;
 
-        // Writing data to INT_FLAT 0 and INT_FLAT 1
-         // registers simultaneously 
-        rslt = reg->BMISetRegs(des->modeAdress, dataArray, 2);
-    }
+//         // Writing data to INT_FLAT 0 and INT_FLAT 1
+//          // registers simultaneously 
+//         rslt = reg->BMISetRegs(des->modeAdress, dataArray, 2);
+//     }
 
-    return rslt;
+//     return rslt;
 
-}
+// }
 
-StatusType LowG::_setParam(SourceDescriptor *des){
+// StatusType LowG::_setParam(SourceDescriptor *des){
         
    
-    uint8_t dataArray[3] = { 0, 0, 0 };
-    uint8_t data=0;
+//     uint8_t dataArray[3] = { 0, 0, 0 };
+//     uint8_t data=0;
 
-    /* Configuring INT_LOWHIGH register for low-g interrupt */
-    StatusType rslt = reg->BMIGetRegs(INTAdress::interruptAdress::BMI160_INT_LOWHIGH_2_ADDR, &dataArray[2], 1);
-    if (rslt == BMI160_OK)
-    {
-        // low g hysterysys
-        data = helper::setField(data,BMI160_LOW_G_HYST_MASK,0,this->currentEvent.hysteresisRaw);
+//     /* Configuring INT_LOWHIGH register for low-g interrupt */
+//     StatusType rslt = reg->BMIGetRegs(INTAdress::interruptAdress::BMI160_INT_LOWHIGH_2_ADDR, &dataArray[2], 1);
+//     if (rslt == BMI160_OK)
+//     {
+//         // low g hysterysys
+//         data = helper::setField(data,BMI160_LOW_G_HYST_MASK,0,this->currentEvent.hysteresisRaw);
   
-        data= helper::setField(data,BMI160_LOW_G_LOW_MODE_MASK,2,this->currentEvent.allAxes);
-        dataArray[2] =data;
+//         data= helper::setField(data,BMI160_LOW_G_LOW_MODE_MASK,2,this->currentEvent.allAxes);
+//         dataArray[2] =data;
        
-        // low g threshold
-        dataArray[1] = this->currentEvent.thresholdMg;
+//         // low g threshold
+//         dataArray[1] = this->currentEvent.thresholdMg;
 
-        // low g delay
-        dataArray[0] = this->currentEvent.durationMs;
+//         // low g delay
+//         dataArray[0] = this->currentEvent.durationMs;
 
-        /* Writing data to INT_LOWHIGH 0,1,2 registers simultaneously*/
-        rslt = reg->BMISetRegs(INTAdress::interruptAdress::BMI160_INT_LOWHIGH_0_ADDR, dataArray, 3);
-    }
+//         /* Writing data to INT_LOWHIGH 0,1,2 registers simultaneously*/
+//         rslt = reg->BMISetRegs(INTAdress::interruptAdress::BMI160_INT_LOWHIGH_0_ADDR, dataArray, 3);
+//     }
 
-    return rslt;
-}
+//     return rslt;
+// }
 
-StatusType HighG::_setParam(SourceDescriptor * des){
+// StatusType HighG::_setParam(SourceDescriptor * des){
 
-    uint8_t dataArray[3] = { 0, 0, 0 };
+//     uint8_t dataArray[3] = { 0, 0, 0 };
 
-    StatusType rslt = reg->BMIGetRegs(INTAdress::interruptAdress::BMI160_INT_LOWHIGH_2_ADDR, &dataArray[0], 1);
-    if (rslt == BMI160_OK)
-    {
-        // raw hysterysys
-        dataArray[0] = helper::setField(dataArray[0],BMI160_HIGH_G_HYST_MASK,6,this->currentEvent.hysteresisRaw);
-        // high g duration
-        dataArray[1] = this->currentEvent.durationMs;
+//     StatusType rslt = reg->BMIGetRegs(INTAdress::interruptAdress::BMI160_INT_LOWHIGH_2_ADDR, &dataArray[0], 1);
+//     if (rslt == BMI160_OK)
+//     {
+//         // raw hysterysys
+//         dataArray[0] = helper::setField(dataArray[0],BMI160_HIGH_G_HYST_MASK,6,this->currentEvent.hysteresisRaw);
+//         // high g duration
+//         dataArray[1] = this->currentEvent.durationMs;
 
-        // high g duration threshold
-        dataArray[2] = this->currentEvent.thresholdMg;
-        rslt = reg->BMISetRegs(INTAdress::interruptAdress::BMI160_INT_LOWHIGH_2_ADDR, dataArray, 3);
-    }
+//         // high g duration threshold
+//         dataArray[2] = this->currentEvent.thresholdMg;
+//         rslt = reg->BMISetRegs(INTAdress::interruptAdress::BMI160_INT_LOWHIGH_2_ADDR, dataArray, 3);
+//     }
 
-    return rslt;
+//     return rslt;
 
-}
+// }
 
 
 //-------Pin Setting for Interrupts --------
