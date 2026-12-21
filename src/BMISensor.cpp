@@ -17,13 +17,23 @@ _setting(setting)
 // --------------- Public API --------------
 void BMISensor::init(){
     _initBMI();
-  
+
+    DataReady * d= _makeDataReadyEvent(_setting.dataReadyRoute);
+
+    accel.init(&_setting,d);
+    gyro.init(&_setting,d);
+
 
 }
 
-SensorData BMISensor::read(){
-
+SensorData BMISensor::readAccel(){
+    return *accel.read();
 }
+
+SensorData BMISensor::readGyro(){
+    return * gyro.read();
+}
+
 
 // --------------- Init--------------
 StatusType BMISensor::_initBMI(){
@@ -143,6 +153,71 @@ StatusType BMISensor:: _checkValidSensorsSettings(){
     return rslt;
 
 }
+
+// -----------Event makers -------------
+
+DataReady* BMISensor::_makeDataReadyEvent(Route route){
+
+    DataReadyCreator * creator = new DataReadyCreator();
+    return creator->make(route);
+}
+
+NoMotion* BMISensor::enableNoMotionEvent(Route route){
+
+    NoMotionCreator * creator = new NoMotionCreator();
+    return creator->make(route);
+}
+
+AnyMotionCreator* BMISensor::enableAnyMotionEvent(Route route){
+
+    AnyMotionCreator * creator = new AnyMotionCreator();
+    return creator->make(route);
+}
+
+SigMotion* BMISensor::enableSigMotionEvent(Route route){
+
+    SigMotionCreator * creator = new SigMotionCreator();
+    return creator->make(route);
+}
+
+StepDetect* BMISensor::enableStepDetectEvent(Route route){
+
+    StepDetectCreator * creator = new StepDetectCreator();
+    return creator->make(route);
+}
+Orient* BMISensor::enableOrientEvent(Route route){
+
+    OrientCreator * creator = new OrientCreator();
+    return creator->make(route);
+}
+
+Flat* BMISensor::enableFlatEvent(Route route){
+
+    FlatCreator * creator = new FlatCreator();
+    return creator->make(route);
+}
+
+Tap* BMISensor::enableTapEvent(Route route){
+
+    TapCreator * creator = new TapCreator();
+    return creator->make(route);
+}
+
+LowG* BMISensor::enableLowGEvent(Route route){
+
+    LowGCreator * creator = new LowGCreator();
+    return creator->make(route);
+}
+HighG* BMISensor::enableHighGEvent(Route route){
+
+    HighGCreator * creator = new HighGCreator();
+    return creator->make(route);
+}
+
+
+
+
+
 
 
 

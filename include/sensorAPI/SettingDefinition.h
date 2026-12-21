@@ -421,6 +421,8 @@ struct Setting
     /*! Chip Id */
     uint8_t chipId; 
 
+    Route dataReadyRoute   = Route::Int1;
+
     /*! Device Id */
     uint8_t id;// for i2c or spi
 

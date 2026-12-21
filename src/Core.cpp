@@ -18,28 +18,7 @@ reg(Register::getInstance())
 
 };
 
-IntEvent::IntEvent():
-_reader()
-{
-
-};
-StatusReader::StatusReader():
-reg(Register::getInstance())
-{
-    _statusInt[read::BMI160_INT_STATUS_0] = false;
-    _statusInt[read::BMI160_INT_STATUS_1] = false;
-    _statusInt[read::BMI160_INT_STATUS_2] = false;
-    _statusInt[read::BMI160_INT_STATUS_3] = false;
-
-}
-
-Interrupt::Interrupt():
-reg(Register::getInstance())
-{
-
-};
-
-StatusReader::StatusReader():
+SensorStrategy::SensorStrategy():
 reg(Register::getInstance())
 {
 
@@ -207,6 +186,12 @@ StatusType RegWriter::flush(){
 
 // -------Sensor gyro/accel implementation------
 
+SensorData* SensorStrategy::read(){
+   if (_reader->fired) _readData(_cachedData);
+   return _cachedData;
+
+}
+
 StatusType SensorStrategy :: _setConfig(uint8_t configAdress, uint8_t rangeAdress){
     
     uint8_t data[2] = { 0 };
@@ -317,7 +302,10 @@ StatusType AccelStrategy::_setPower(){
     
 }
 
-StatusType AccelStrategy::init(){
+StatusType AccelStrategy::init(Setting * setting, DataReady * reader){
+    _config =&setting->accelConfig;
+    _reader= reader;
+
     uint8_t data[2] ={0};
     StatusType rslt=_prepareBuffer(data,Accel::reg::BMI160_ACCEL_CONFIG_ADDR);
     if (rslt != BMI160_OK) return rslt;
@@ -326,7 +314,7 @@ StatusType AccelStrategy::init(){
 
 }
 
-StatusType AccelStrategy::readData(SensorData* out){
+StatusType AccelStrategy::_readData(SensorData* out){
     
   return _readBufferData(out,9,Accel::reg::BMI160_ACCEL_DATA_ADDR);
 }
@@ -369,7 +357,10 @@ StatusType GyroStrategy::_setPower(){ // write power mode for gyro
     return rslt;
 
 }
-StatusType GyroStrategy ::init(){
+StatusType GyroStrategy ::init(Setting * setting, DataReady * reader){
+    _config= &setting->gyroConfig;
+    _reader = reader;
+
     uint8_t data[2] ={0};
     StatusType rslt=_prepareBuffer(data,Gyro::reg::BMI160_GYRO_CONFIG_ADDR);
     if (rslt != BMI160_OK) return rslt;
@@ -378,7 +369,7 @@ StatusType GyroStrategy ::init(){
 
 }
 
-StatusType GyroStrategy::readData(SensorData * out){
+StatusType GyroStrategy::_readData(SensorData * out){
    
     return _readBufferData(out,15,Gyro::reg::BMI160_GYRO_DATA_ADDR);
 
@@ -388,7 +379,7 @@ StatusType GyroStrategy::readData(SensorData * out){
 
 //  ------Shared API for each interrupt--------
 template<class Event>
-StatusType InterruptCreator<Event>::make(Route route){
+Event* InterruptCreator<Event>::make(Route route){
     
     _prototype = new Event();
     _prototype->descibeIntPin(route);
@@ -402,8 +393,9 @@ StatusType InterruptCreator<Event>::make(Route route){
    
     StatusType rslt=configureInt(route);
 
-    if (rslt == BMI160_OK) _reader.attach(event);
-    return rslt;
+    if (rslt == BMI160_OK) _reader.attach(_prototype);
+    
+    return _prototype;
     
 }
 
@@ -1098,312 +1090,6 @@ void HighG:: update(fifoRead out){
 
 }
 
-// StatusType NoMotion::_setDuration(PositionDescriptor * des){
-   
-//     uint8_t data = 0;
-//     uint8_t temp = 0;
-//     uint8_t temp_1 = 0;
-//     uint8_t data_array[2] = { 0 };
-
-//     // testing int 0 motion adress
-//     StatusType rslt = reg->BMIGetRegs(des->dur.reg, &data, 1);
-//     if (rslt != BMI160_OK) return rslt;
-    
-  
-//     data = helper::setField(data,des->dur.mask,2,currentEvent.duration);
-  
-//     rslt = reg->BMISetRegs(des->dur.reg, &data, 1); // NO MOTION 0 adress
-//     if (rslt != BMI160_OK) return rslt;
-        
-//     uint8_t reg_addr = INTAdress::interruptAdress::BMI160_INT_MOTION_3_ADDR;
-//     rslt = reg->BMIGetRegs(reg_addr, &data, 1);
-//     if (rslt == BMI160_OK) return rslt;
-            
-//     temp = data & ~INTAdress::intDataPos::BMI160_NO_MOTION_SEL_BIT_MASK;
-           
-//     temp_1 = (currentEvent.mode & INTAdress::intDataPos::BMI160_NO_MOTION_SEL_BIT_MASK); // no motion selection bits
-//     data = (temp | temp_1);
-//     data_array[1] = data;
-
-               
-//     data_array[0] = helper::setField(data, 0xFC, 2, des->dur.mask);
-//     reg_addr = INTAdress::interruptAdress::BMI160_INT_MOTION_2_ADDR;  // no motion threshold 
-
-//     //  writing data to INT_MOTION 2 and INT_MOTION 3
-//     //   address simultaneously
-//     rslt = reg->BMISetRegs(reg_addr, data_array, 2);
-                 
-//     return rslt;
-
-// }
-
-// uint8_t SigMotion::_maskOperator(BaseDescriptor *des ){
-//     return (7 & des->enableMask);
-// }
-
-// StatusType SigMotion::_setDuration(PositionDescriptor * des){
-    
-//     // threshold is same field as for any motion
-//     uint8_t data =helper::setField(data, 0xFC, 2, des->dur.mask);
-
-//    // write data to int 1 motion adress
-//     StatusType rslt = reg->BMISetRegs(des->dur.reg, &data, 1);
-//     if (rslt != BMI160_OK)return rslt;
-    
-//     // test int motion 3 register 
-//     rslt = reg->BMIGetRegs(INTAdress::interruptAdress::BMI160_INT_MOTION_3_ADDR, &data, 1);
-//     if (rslt != BMI160_OK) return rslt;
- 
-
-//     data = helper::setField(data,  BMI160_SIG_MOTION_SEL_MASK, 1, 1); // select significant motion (BMI160_SIG_MOTION_SEL_MASK)
-//     data = helper::setField(data, BMI160_SIG_MOTION_SKIP_MASK, 2, static_cast<uint8_t>(this->currentEvent.skip));  // BMI160_SIG_MOTION_SKIP_MASK, 2 bits
-//     data = helper::setField(data, BMI160_SIG_MOTION_PROOF_MASK , 4, static_cast<uint8_t>(this->currentEvent.proof));   
-
-//     rslt = reg->BMISetRegs(INTAdress::interruptAdress::BMI160_INT_MOTION_3_ADDR, &data, 1);
-        
-//     return rslt;
-// }
-
-// StatusType AnyMotion::_setDuration(PositionDescriptor* des){
-   
-//     uint8_t data = 0;
-//     uint8_t temp = 0;
-//     uint8_t data_array[2] = { 0 };
-//     uint8_t dur;
-
-//     /* Configure Int Motion 0 register */
-//     StatusType rslt = reg->BMIGetRegs(des->dur.reg, &data, 1);
-//     if (rslt == BMI160_OK)
-//     {
-//         /* slope duration */
-//         dur = this->currentEvent.duration;
-
-//         temp = data & ~des->dur.mask;
-//         data = temp | (dur & des->source);
-
-//         data_array[0] = data;
-
-//         /* add slope threshold */
-//         data_array[1] = helper::setField(data, 0x03, 0, des->dur.mask);
-
-//         /* INT MOTION 0 and INT MOTION 1 address lie consecutively,
-//          * hence writing data to respective registers at one go */
-
-//         rslt = reg->BMISetRegs(des->dur.reg, data_array, 2);
-//     }
-
-//     return rslt;
-
-// }
-
-
-
-// StatusType StepDetect::_setMode(ModeDescriptor * des){
-//     StatusType rslt;
-//     uint8_t data[2] = { 0 };
-
-//     switch (this->currentEvent.mode){
-//         case StepModes::Normal:
-//             data[0] = 0x15;
-//             data[1] = 0x03;
-//             break;
-//         case StepModes::Sensitive:
-//             data[0] = 0x2D;
-//             data[1] = 0x00;
-//             break;
-//         case StepModes::Robust:
-//             data[0] = 0x1D;
-//             data[1] = 0x07;
-//             break;
-//         case StepModes::UserDefine:
-//             rslt = reg->BMIGetRegs(des->modeAdress, &data[0], 2);
-//             if (rslt == BMI160_OK)
-//             {
-               
-//                 data[0] = helper::setField(data[0], BMI160_STEP_DETECT_MIN_THRES_MASK, 3, BMI160_INT_STEP_CONFIG_0_ADDR);
-//                 data[0] = helper::setField(data[0], BMI160_STEP_DETECT_STEPTIME_MIN_MASK,  0,  BMI160_INT_STEP_CONFIG_0_ADDR);
-//                 data[1] = helper::setField(data[1], BMI160_STEP_MIN_BUF_MASK,   0,  BMI160_INT_STEP_CONFIG_1_ADDR);
-
-//          }
-
-//     }
-
-//     rslt = reg->BMISetRegs(des->modeAdress, data, 2);
-
-//     return rslt;
-
-// }
-
-
-
-// StatusType Tap::_setDuration(PositionDescriptor* des){
-  
-    
-//     uint8_t data = 0;
-//     uint8_t dataArray[2] = { 0 };
-//     uint8_t dur, shock, quiet, thres;
-
-//     /* Configure tap 0 register for tap shock,tap quiet duration
-//      * in case of single tap interrupt */
-//     StatusType  rslt = reg->BMIGetRegs(des->dur.reg, dataArray, 2);
-//     if (rslt == BMI160_OK)
-//     {
-        
-//         if (this->currentEvent.double_tap)
-//         {
-//             dur = static_cast<uint8_t>(this->currentEvent.window);
-//             data= helper::setField(data,des->dur.mask,0,dur);
-//         }
-
-//         shock = static_cast<uint8_t>(this->currentEvent.shock);  
-//         data = helper::setField(data,BMI160_TAP_SHOCK_DUR_MASK,6,shock); // setting shock
-
-//         quiet = static_cast<uint8_t>(this->currentEvent.quiet);
-//         data = helper::setField(data,BMI160_TAP_QUIET_DUR_MASK,7,quiet);
-
-//         dataArray[0] = data;
-//         data = dataArray[1];
-
-//         thres = static_cast<uint8_t>(this->currentEvent.thresholdMG);
-//         data = helper::setField(data,BMI160_TAP_THRES_MASK ,0, thres);
-
-//         dataArray[1] = data;
-
-//         /* TAP 0 and TAP 1 address lie consecutively,
-//          * hence writing data to respective registers at one go */
-
-//         /* Writing to Tap 0 and Tap 1 Address simultaneously */
-//         rslt = reg->BMISetRegs(des->dur.reg, dataArray, 2);
-//     }
-
-//     return rslt;
-
-// }
-
-// StatusType Orient::_setMode(ModeDescriptor* des){
- 
-//     uint8_t data = 0;
-//     uint8_t dataArray[2] = { 0, 0 };
-
-//     /* Configuring INT_ORIENT registers */
-//     StatusType rslt = reg->BMIGetRegs(des->modeAdress, dataArray, 2);
-//     if (rslt == BMI160_OK)
-//     {
-
-//         // orientation mode
-//         data = helper::setField(data,BMI160_ORIENT_MODE_MASK,0,this->currentEvent.mode);
-     
-//         // orientation blocking
-//         data = helper::setField(data,BMI160_ORIENT_HYST_MASK,2,this->currentEvent.blocking);
-
-//         // orientation hysterisis
-//         data = helper::setField(data,BMI160_ORIENT_HYST_MASK,4,this->currentEvent.hysteresisRaw);
-            
-//         dataArray[0] = data;
-//         data = dataArray[1];
-
-//         // orientation theta
-//         data = helper::setField(data,BMI160_ORIENT_THETA_MASK,0,this->currentEvent.thetaRaw);
-
-//         // orientation up down
-//         data = helper::setField(data,BMI160_ORIENT_UD_ENABLE,6,this->currentEvent.upDown);
-       
-//         // orientation axes
-//         data= helper::setField(data,BMI160_AXES_EN_MASK,7,this->currentEvent.axesExchange);
-
-//         dataArray[1] = data;
-
-//         /* Writing data to INT_ORIENT 0 and INT_ORIENT 1
-//          * registers simultaneously */
-//         rslt = reg->BMISetRegs(des->modeAdress, dataArray, 2);
-//     }
-
-//     return rslt;
-
-// }
-
-// StatusType Flat::_setMode(ModeDescriptor* des){
-  
-//     uint8_t data = 0;
-//     uint8_t dataArray[2] = { 0, 0 };
-
-//     /* Configuring INT_FLAT register */
-//     StatusType rslt = reg->BMIGetRegs(des->modeAdress, dataArray, 2);
-//     if (rslt == BMI160_OK)
-//     {
-//         // flat theta
-//         data = helper::setField(data,BMI160_FLAT_THRES_MASK,0,this->currentEvent.theta_raw);
-//         dataArray[0] = data;
-       
-//         data = dataArray[1];
-//           // flat hysterysys
-//         data = helper::setField(data,BMI160_FLAT_HYST_MASK, 0, this->currentEvent.hysteresis_raw);
-
-//         // hold time
-//         data= helper::setField(data,BMI160_FLAT_HOLD_TIME_MASK,4, this->currentEvent.hold);
-      
-//         dataArray[1] = data;
-
-//         // Writing data to INT_FLAT 0 and INT_FLAT 1
-//          // registers simultaneously 
-//         rslt = reg->BMISetRegs(des->modeAdress, dataArray, 2);
-//     }
-
-//     return rslt;
-
-// }
-
-// StatusType LowG::_setParam(SourceDescriptor *des){
-        
-   
-//     uint8_t dataArray[3] = { 0, 0, 0 };
-//     uint8_t data=0;
-
-//     /* Configuring INT_LOWHIGH register for low-g interrupt */
-//     StatusType rslt = reg->BMIGetRegs(INTAdress::interruptAdress::BMI160_INT_LOWHIGH_2_ADDR, &dataArray[2], 1);
-//     if (rslt == BMI160_OK)
-//     {
-//         // low g hysterysys
-//         data = helper::setField(data,BMI160_LOW_G_HYST_MASK,0,this->currentEvent.hysteresisRaw);
-  
-//         data= helper::setField(data,BMI160_LOW_G_LOW_MODE_MASK,2,this->currentEvent.allAxes);
-//         dataArray[2] =data;
-       
-//         // low g threshold
-//         dataArray[1] = this->currentEvent.thresholdMg;
-
-//         // low g delay
-//         dataArray[0] = this->currentEvent.durationMs;
-
-//         /* Writing data to INT_LOWHIGH 0,1,2 registers simultaneously*/
-//         rslt = reg->BMISetRegs(INTAdress::interruptAdress::BMI160_INT_LOWHIGH_0_ADDR, dataArray, 3);
-//     }
-
-//     return rslt;
-// }
-
-// StatusType HighG::_setParam(SourceDescriptor * des){
-
-//     uint8_t dataArray[3] = { 0, 0, 0 };
-
-//     StatusType rslt = reg->BMIGetRegs(INTAdress::interruptAdress::BMI160_INT_LOWHIGH_2_ADDR, &dataArray[0], 1);
-//     if (rslt == BMI160_OK)
-//     {
-//         // raw hysterysys
-//         dataArray[0] = helper::setField(dataArray[0],BMI160_HIGH_G_HYST_MASK,6,this->currentEvent.hysteresisRaw);
-//         // high g duration
-//         dataArray[1] = this->currentEvent.durationMs;
-
-//         // high g duration threshold
-//         dataArray[2] = this->currentEvent.thresholdMg;
-//         rslt = reg->BMISetRegs(INTAdress::interruptAdress::BMI160_INT_LOWHIGH_2_ADDR, dataArray, 3);
-//     }
-
-//     return rslt;
-
-// }
-
-
 //-------Pin Setting for Interrupts --------
 
 StatusType INTPinConfiguration:: _configIntOut(Route route){// set pin behaviour
@@ -1500,8 +1186,8 @@ bool IntSettingHandler::_checkMotions(h::IntInfo info, h::IntInfo * newInfo){
 
 return true;
 }
-
-StatusType StatusReader::_readInterruptState(fifoRead &data){
+template<class T, class S>
+StatusType StatusReader<T,S>::_readInterruptState(fifoRead &data){
     namespace r= read;
 
     StatusType rslt;
@@ -1527,21 +1213,8 @@ StatusType StatusReader::_readInterruptState(fifoRead &data){
 
 }
 
-void StatusReader::updateStatusInt(read::status* status){
-    _statusInt[*status] =true;
-    
-}
-
-StatusType StatusReader::readSensorData(SensorStrategy* strategy){
-    SensorData out;
-    strategy->readData(&out);
-
-}
-void StatusReader::attach(Interrupt * interrupt){
-
-    _events.push_back(interrupt);
-}
-StatusType StatusReader::readEvent(){
+template<class T, class S>
+StatusType StatusReader<T,S>::readEvent(){
 
     fifoRead data = {0};
     StatusType rslt=_readInterruptState(data);
@@ -1549,26 +1222,11 @@ StatusType StatusReader::readEvent(){
     
  
     for (Interrupt* event : _events){
-        // uint8_t fired=data[event->getOutputDes()->fired.byte] & event->getOutputDes()->fired.mask;
-        // if ( fired!=0){
-        //     if (event->getOutputDes()->hasInfo){
-        //         const uint8_t size=event->getOutputDes()->info.size();
-        //         std::vector<uint8_t> arr(size);
-        //         for (uint8_t  i : event->getOutputDes()->info){
-                    
-        //             arr.push_back((data.status3 & i));
-                    
-        //         }
-
-        //     }
+ 
             _notify(event,data);
     }  
 }
 
-void StatusReader::_notify(Interrupt * event, fifoRead data){
-    event->update(data);
-
-}
 
 // ----------FIFO handling --------------
 
@@ -1644,7 +1302,7 @@ StatusType FIFOHandling::_getByteCounter(uint16_t * bytes){
     return rslt;
 }
 
-StatusType FIFOHandling::getFIFOData(uint8_t * data){
+StatusType FIFOHandling::getFIFOData(){
    
     uint16_t bytes_to_read = 0;
     uint16_t user_fifo_len = 0;
@@ -1670,7 +1328,121 @@ StatusType FIFOHandling::getFIFOData(uint8_t * data){
     }
 
             /* read only the filled bytes in the FIFO Buffer */
-    rslt = reg->BMIGetRegs(fifo::BMI160_FIFO_DATA_ADDR, data, _info->length);
+    rslt = reg->BMIGetRegs(fifo::BMI160_FIFO_DATA_ADDR, _cachedData, _info->length);
         
     return rslt;
+}
+
+void FIFOHandling::_unpackData(uint16_t  start, SensorData* out){
+    uint16_t data_lsb;
+    uint16_t data_msb;
+
+    /* Gyro raw x data */
+    data_lsb = _cachedData[start++];
+    data_msb = _cachedData[start++];
+    out->x = static_cast<int16_t>((data_msb << 8) | data_lsb);
+
+    /* Gyro raw y data */
+    data_lsb = _cachedData[start++];
+    data_msb = _cachedData[start++];
+    out->y = static_cast<int16_t>((data_msb << 8) | data_lsb);
+
+    /* Gyro raw z data */
+    data_lsb = _cachedData[start++];
+    data_msb = _cachedData[start++];
+    out->z = static_cast<int16_t>((data_msb << 8) | data_lsb);
+}
+
+
+void FIFOHandling::_unpackFrame(uint16_t* index,uint16_t * sensorIndex, uint8_t len, uint8_t unpack, SensorData* out){
+   if  (_checkFrameIndex(index,len)) return;
+
+    _unpackData(*index + unpack,&out[*sensorIndex]);
+    *index=*index+len;
+    sensorIndex++;
+    
+}
+void FIFOHandling::_moveNextFrame(uint16_t * index, uint8_t len){
+    if  (_checkFrameIndex(index,len)) return;
+    *index=*index+len; 
+}
+
+void FIFOHandling::_unpackSkippedFrame(uint16_t * index){
+    if (_checkFrameIndex(index,0)) return;
+    _info->skippedFrameCount =_cachedData[*index];
+    index++; 
+}
+
+void FIFOHandling::_unpackSensorTimeFrame(uint16_t* index){
+    uint32_t sensor_time_byte3 = 0;
+    uint16_t sensor_time_byte2 = 0;
+    uint8_t sensor_time_byte1 = 0;
+
+    /*Partial read, then move the data index to last data*/
+    if ((*index + BMI160_SENSOR_TIME_LENGTH) > _info->length) {*index = _info->length; return;}
+    
+  
+    sensor_time_byte3 = _cachedData[(*index) + BMI160_SENSOR_TIME_MSB_BYTE] << 16;
+    sensor_time_byte2 = _cachedData[(*index) + BMI160_SENSOR_TIME_XLSB_BYTE] << 8;
+    sensor_time_byte1 = _cachedData[(*index)];
+
+        /* Sensor time */
+    _info->sensorTime = static_cast<uint32_t>(sensor_time_byte3 | sensor_time_byte2 | sensor_time_byte1);
+        *index = (*index) + BMI160_SENSOR_TIME_LENGTH;
+    
+}
+
+bool FIFOHandling::_checkFrameIndex(uint16_t * index, uint16_t len){
+    if ((*index+len) > _info->length){
+        *index= _info->length;
+        return true;
+    }
+    return false;
+}
+
+StatusType FIFOHandling::readHeaderData(SensorData * out){
+
+    uint16_t sensorIndex =0;
+
+    for (uint16_t i=_info->gyroByteStartIdx;i< _info->length;i++){
+        frames header = static_cast<frames>(_cachedData[i] & fifo::BMI160_FIFO_TAG_INTR_MASK);
+        switch (header){
+            case frames::BMI160_FIFO_HEAD_A:
+                _unpackFrame(&i,&sensorIndex,fifo::BMI160_FIFO_A_LENGTH,0, out);
+                break;
+            case frames::BMI160_FIFO_HEAD_M_A:
+                _unpackFrame(&i,&sensorIndex,fifo::BMI160_FIFO_MA_LENGTH,fifo::BMI160_FIFO_M_LENGTH, out);
+                break;
+            case frames::BMI160_FIFO_HEAD_G_A:
+                _unpackFrame(&i,&sensorIndex,fifo::BMI160_FIFO_GA_LENGTH,fifo::BMI160_FIFO_G_LENGTH, out);
+                break;
+            case frames::BMI160_FIFO_HEAD_M_G_A:
+                _unpackFrame(&i,&sensorIndex,fifo::BMI160_FIFO_MGA_LENGTH,fifo::BMI160_FIFO_MG_LENGTH, out);
+                break;
+            case frames::BMI160_FIFO_HEAD_M:
+                _moveNextFrame(&i,fifo::BMI160_FIFO_M_LENGTH);
+                break;
+            case frames::BMI160_FIFO_HEAD_G:
+                _moveNextFrame(&i,fifo::BMI160_FIFO_G_LENGTH);
+                break;
+            case frames::BMI160_FIFO_HEAD_M_G:
+                _moveNextFrame(&i,fifo::BMI160_FIFO_MG_LENGTH);
+                break;
+            case frames::BMI160_FIFO_HEAD_SENSOR_TIME:
+                _unpackSensorTimeFrame(&i);
+                break;
+            case frames::BMI160_FIFO_HEAD_SKIP_FRAME:
+                _unpackSkippedFrame(&i);
+                break;
+            case frames::BMI160_FIFO_HEAD_INPUT_CONFIG:
+                _moveNextFrame(&i,1);
+                break;
+            case frames::BMI160_FIFO_HEAD_OVER_READ:
+                i = _info->length;
+                break;
+            default:
+                break;
+        }
+
+    }
 }

@@ -31,18 +31,28 @@ class BMISensor{
     public:
         BMISensor(Setting setting );
         void init();
-        SensorData read();
+        SensorData readAccel();
+        SensorData readGyro();
 
-      // typedef int8_t (*_read)(uint8_t dev_addr, uint8_t reg_addr, uint8_t *data, uint16_t len);
+        NoMotion* enableNoMotionEvent(Route route);
+        AnyMotion* enableAnyMotionEvent(Route route);
+        SigMotion * enableSigMotionEvent(Route route);
+        StepDetect * enableStepDetectEvent(Route route);
+        Tap * enableTapEvent(Route route);
+        Orient * enableOrientEvent(Route route);
+        Flat * enableFlatEvent(Route route);
+        LowG * enableLowGEvent(Route route);
+        HighG * enableHighGEvent(Route route);
 
+
+
+ 
     private:
 
         Bus* bus;
-        
-        FIFOHandling  fifoHandling;
-        IntEvent intEvent;
-        
 
+        DataReady * _makeDataReadyEvent(Route route);
+        
         // ****Init functions****
         StatusType _initBMI(); // Selecting i2c/spi and reading chip id
         StatusType _setPower(); // Set power to normal for full rate sampling for given frequency
@@ -53,15 +63,13 @@ class BMISensor{
     
    
         // ****Global Setting Operations**** 
-        StatusType _SoftReset();
-
-        // self tests
-       
-
-      
+        StatusType softReset();
        
         Register* reg;
         Setting _setting;
+
+        AccelStrategy accel;
+        GyroStrategy gyro;
       
 
 
