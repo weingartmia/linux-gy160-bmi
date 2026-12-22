@@ -37,8 +37,8 @@ namespace sensor{
 
 struct SensorConfig{
     uint8_t power;
-    uint8_t outputDataRange;
-    uint8_t rate;
+    uint8_t outputDataRate;
+    uint8_t range;
     uint8_t bandwidth;
     bool readTime = true;
 
@@ -161,8 +161,8 @@ namespace event { // settings for each specific interrupt event
 
 namespace read{
     enum status : uint8_t{
-        BMI160_INT_STATUS_0 = 1, // step detector,sig motion,any motion, pmu trigger, double tap,single tap, oriantation flat
-        BMI160_INT_STATUS_1 = 2,// no motion, fifo watermark,fifo full, data ready, low g, high g
+        BMI160_INT_STATUS_0 = 1, // Fired flag byte for step detector, sig motion, any motion, pmu trigger, double tap, single tap, oriantation flat
+        BMI160_INT_STATUS_1 = 2,// Fired flag byte for no motion, fifo watermark, fifo full, data ready, low g, high g
         BMI160_INT_STATUS_2 = 4,// details of the event
         BMI160_INT_STATUS_3 = 8
     };
@@ -172,24 +172,17 @@ namespace read{
         bool enabled;
     };
 
-    struct readingStatus{
-        infoStatus intStatus0 = { BMI160_INT_STATUS_0, false};
-        infoStatus intStatus1 = { BMI160_INT_STATUS_1, false};
-        infoStatus intStatus2 = { BMI160_INT_STATUS_2, false};
-        infoStatus intStatus3 = { BMI160_INT_STATUS_3, false};
-
-    };
-
-    struct StatusBit { uint8_t byte; uint8_t mask; };
-
+ 
+    struct StatusBit {uint8_t byte; uint8_t mask; };
+    struct info { StatusBit main; uint8_t detailsByte; };
 // INT_STATUS_0 (data[0])
-    constexpr StatusBit ST_STEP      {BMI160_INT_STATUS_0, 0x01};
-    constexpr StatusBit ST_SIG_MOT   {BMI160_INT_STATUS_0, 0x02};
-    constexpr StatusBit ST_ANY_MOT   {BMI160_INT_STATUS_0, 0x04};
-    constexpr StatusBit ST_DTAP      {BMI160_INT_STATUS_0, 0x10};
-    constexpr StatusBit ST_STAP      {BMI160_INT_STATUS_0, 0x20};
-    constexpr StatusBit ST_ORIENT    {BMI160_INT_STATUS_0, 0x40};
-    constexpr StatusBit ST_FLAT      {BMI160_INT_STATUS_0, 0x80};
+    constexpr StatusBit ST_STEP      {0, 0x01};
+    constexpr StatusBit ST_SIG_MOT   {0, 0x02};
+    constexpr StatusBit ST_ANY_MOT   {0, 0x04};
+    constexpr StatusBit ST_DTAP      {0, 0x10};
+    constexpr StatusBit ST_STAP      {0, 0x20};
+    constexpr StatusBit ST_ORIENT    {0, 0x40};
+    constexpr StatusBit ST_FLAT      {0, 0x80};
 
 // INT_STATUS_1 (data[1])
     constexpr StatusBit ST_HIGH_G    {1, 0x04};
@@ -259,17 +252,6 @@ namespace h{
         FifoFull
     };
 
-    
-    // struct InfoDes{
-      
-    //     read::StatusBit data;
-        
-    //     template<class Owner, class T>
-    //     constexpr T& at(T Owner::* m) {
-    //         static_assert(std::is_base_of_v<Owner, Derived>, "member doesn't belong to this object");
-    //         return static_cast<Derived&>(*this).*m;
-    // }
-
 
 
 }
@@ -295,6 +277,21 @@ struct RegBit{
 
 struct fifoRead {
     uint8_t data[4];
+
+};
+
+enum class frames : uint8_t{
+    BMI160_FIFO_HEAD_SKIP_FRAME   = 0x40,
+    BMI160_FIFO_HEAD_SENSOR_TIME  = 0x44,
+    BMI160_FIFO_HEAD_INPUT_CONFIG = 0x48,
+    BMI160_FIFO_HEAD_OVER_READ    = 0x80,
+    BMI160_FIFO_HEAD_A            = 0x84,
+    BMI160_FIFO_HEAD_G            = 0x88,
+    BMI160_FIFO_HEAD_G_A          = 0x8C,
+    BMI160_FIFO_HEAD_M            = 0x90,
+    BMI160_FIFO_HEAD_M_A          = 0x94,
+    BMI160_FIFO_HEAD_M_G          = 0x98,
+    BMI160_FIFO_HEAD_M_G_A        = 0x9C
 
 };
 
@@ -325,96 +322,6 @@ struct FIFOInfo{
     uint8_t skippedFrameCount;
     
 };
-// struct bmi160INTSetting
-// {
-//     /*! Interrupt channel */
-//     enum BMI160Channel channelINT = BMI160_INT_CHANNEL_1;
-
-//     /*! Select Interrupt */
-//     enum BMI160IntTypes  intType = BMI160_ACC_GYRO_DATA_RDY_INT;
-
-//     /*! Structure configuring Interrupt pins */
-//     struct  bmi160INTPinSetting INTpinSetting;
-
-//     /*! Union configures required interrupt */
-//     union BMI160IntTypeConfig IntTypeConfig;
-
-//     /*! FIFO FULL INT 1-enable, 0-disable */
-//     uint8_t fifo_full_int_en : 1;
-
-//     /*! FIFO WTM INT 1-enable, 0-disable */
-//     uint8_t fifo_wtm_int_en : 1;
-// };
-
-
-
-
-
-
-// struct bmi160INTPinSetting
-// {
-// #ifdef LITTLE_ENDIAN
-
-//     /*! To enable either INT1 or INT2 pin as output.
-//      * 0- output disabled ,1- output enabled */
-//     uint16_t output_en : 1;
-
-//     /*! 0 - push-pull 1- open drain,only valid if output_en is set 1 */
-//     uint16_t output_mode : 1;
-
-//     /*! 0 - active low , 1 - active high level.
-//      * if output_en is 1,this applies to interrupts,else PMU_trigger */
-//     uint16_t output_type : 1;
-
-//     /*! 0 - level trigger , 1 - edge trigger  */
-//     uint16_t edge_ctrl : 1;
-
-//     /*! To enable either INT1 or INT2 pin as input.
-//      * 0 - input disabled ,1 - input enabled */
-//     uint16_t input_en : 1;
-
-//     /*! latch duration*/
-//     uint16_t latch_dur : 4;
-// #else
-
-//     /*! latch duration*/
-//     uint16_t latch_dur : 4;
-
-//     /*! Latched,non-latched or temporary interrupt modes */
-//     uint16_t input_en : 1;
-
-//     /*! 1 - edge trigger, 0 - level trigger */
-//     uint16_t edge_ctrl : 1;
-
-//     /*! 0 - active low , 1 - active high level.
-//      * if output_en is 1,this applies to interrupts,else PMU_trigger */
-//     uint16_t output_type : 1;
-
-//     /*! 0 - push-pull , 1 - open drain,only valid if output_en is set 1 */
-//     uint16_t output_mode : 1;
-
-//     /*! To enable either INT1 or INT2 pin as output.
-//      * 0 - output disabled , 1 - output enabled */
-//     uint16_t output_en : 1;
-// #endif
-// };
-
-
-
-// #define BMI160_OK                                 INT8_C(0)
-// #define BMI160_E_NULL_PTR                         INT8_C(-1)
-// #define BMI160_E_COM_FAIL                         INT8_C(-2)
-// #define BMI160_E_DEV_NOT_FOUND                    INT8_C(-3)
-// #define BMI160_E_OUT_OF_RANGE                     INT8_C(-4)
-// #define BMI160_E_INVALID_INPUT                    INT8_C(-5)
-// #define BMI160_E_ACCEL_ODR_BW_INVALID             INT8_C(-6)
-// #define BMI160_E_GYRO_ODR_BW_INVALID              INT8_C(-7)
-// #define BMI160_E_LWP_PRE_FLTR_INT_INVALID         INT8_C(-8)
-// #define BMI160_E_LWP_PRE_FLTR_INVALID             INT8_C(-9)
-// #define BMI160_E_AUX_NOT_FOUND                    INT8_C(-10)
-// #define BMI160_E_FOC_FAILURE                      INT8_C(-11)
-// #define BMI160_E_READ_WRITE_LENGTH_INVALID        INT8_C(-12)
-// #define BMI160_E_INVALID_CONFIG                   INT8_C(-13)
 
 struct Setting
 {

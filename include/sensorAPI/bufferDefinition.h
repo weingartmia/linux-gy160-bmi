@@ -878,18 +878,6 @@ constexpr uint8_t BMI160_FIFO_MA_LENGTH  = 14;
 constexpr uint8_t BMI160_FIFO_MG_LENGTH  = 14;
 constexpr uint8_t BMI160_FIFO_MGA_LENGTH = 20;
 
-/** FIFO header data definitions */
-constexpr uint8_t BMI160_FIFO_HEAD_SKIP_FRAME   = 0x40;
-constexpr uint8_t BMI160_FIFO_HEAD_SENSOR_TIME  = 0x44;
-constexpr uint8_t BMI160_FIFO_HEAD_INPUT_CONFIG = 0x48;
-constexpr uint8_t BMI160_FIFO_HEAD_OVER_READ    = 0x80;
-constexpr uint8_t BMI160_FIFO_HEAD_A            = 0x84;
-constexpr uint8_t BMI160_FIFO_HEAD_G            = 0x88;
-constexpr uint8_t BMI160_FIFO_HEAD_G_A          = 0x8C;
-constexpr uint8_t BMI160_FIFO_HEAD_M            = 0x90;
-constexpr uint8_t BMI160_FIFO_HEAD_M_A          = 0x94;
-constexpr uint8_t BMI160_FIFO_HEAD_M_G          = 0x98;
-constexpr uint8_t BMI160_FIFO_HEAD_M_G_A        = 0x9C;
 
 constexpr uint8_t BMI160_FIFO_TIME_ENABLE     = 0x02;
 constexpr uint8_t BMI160_FIFO_TAG_INT2_ENABLE = 0x04;

@@ -27,7 +27,7 @@ void BMISensor::init(){
 }
 
 SensorData BMISensor::readAccel(){
-    return *accel.read();
+    return* accel.read();
 }
 
 SensorData BMISensor::readGyro(){
@@ -47,33 +47,19 @@ StatusType BMISensor::_initBMI(){
     if (rslt != BMI160_OK) return  rslt;
 
     
-    if (rslt == BMI160_OK)
-    {
-        /* Assign chip id as zero */
-        this->_setting.chipId = 0;
+      /* Assign chip id as zero */
+    this->_setting.chipId = 0;
 
-        while ((tryFails--) && (this->_setting.chipId != BMI160_CHIP_ID))
-        {
+    while ((tryFails--) && (this->_setting.chipId != BMI160_CHIP_ID)){
             /* Read chip_id */
-            rslt = reg->BMIGetRegs(BMI160_CHIP_ID_ADDR, &this->_setting.chipId, 1);
-        }
-
-        if ((rslt == BMI160_OK) && (this->_setting.chipId == BMI160_CHIP_ID))
-        {
-            this->_setting.any_sig_sel = BMI160_BOTH_ANY_SIG_MOTION_DISABLED;
-
-            /* Soft reset */
-            rslt = _SoftReset();
-        }
-        else
-        {
-            rslt = BMI160_E_DEV_NOT_FOUND;
-        }
+        rslt = reg->BMIGetRegs(BMI160_CHIP_ID_ADDR, &this->_setting.chipId, 1);
     }
-
-    
-
-    return rslt;
+    if ((rslt == BMI160_OK) && (this->_setting.chipId == BMI160_CHIP_ID))  {
+        rslt = _softReset(); 
+        return rslt;
+    }
+        
+    return BMI160_E_DEV_NOT_FOUND;
 
 
 }
@@ -84,18 +70,12 @@ StatusType BMISensor::_setInterface(){
         this->bus = new I2CBus();
         this->_setting.id= BMI160_I2C_INTF;
         
-      
-        // busReadAction = [this](uint8_t dev_addr, uint8_t reg_addr, uint8_t *data, uint16_t len){ return this->i2c->linuxI2CRead(dev_addr, reg_addr,data, len);};
-        // reg->busWriteAction = [this](uint8_t dev_addr, uint8_t reg_addr, uint8_t *read_data, uint16_t len){ return this->i2c->linuxI2CWrite(dev_addr,reg_addr, read_data, len);};
         reg->setCallback([this](uint8_t dev_addr, uint8_t reg_addr, uint8_t *read_data, uint16_t len){ return this->bus->linuxWrite(dev_addr,reg_addr, read_data, len);},[this](uint8_t dev_addr, uint8_t reg_addr, uint8_t *data, uint16_t len){ return this->bus->linuxRead(dev_addr, reg_addr,data, len);} );
     }
     else if  (this->_setting.interface == SPI){
         this->_setting.id = BMI160_SPI_INTF;
-
         this->bus = new SPIBus();
-        // busReadAction = [this](uint8_t dev_addr, uint8_t reg_addr, uint8_t *data, uint16_t len){return this->spi->linuxSPIRead(dev_addr,reg_addr,data,len);};
-        // busWriteAction = [this](uint8_t dev_addr, uint8_t reg_addr, uint8_t *read_data, uint16_t len){return this->spi->linuxSPIWrite(dev_addr,reg_addr,read_data,len);};
-
+  
         reg->setCallback([this](uint8_t dev_addr, uint8_t reg_addr, uint8_t *read_data, uint16_t len){return this->bus->linuxWrite(dev_addr,reg_addr,read_data,len);},[this](uint8_t dev_addr, uint8_t reg_addr, uint8_t *data, uint16_t len){return this->bus->linuxRead(dev_addr,reg_addr,data,len);});
 
         uint8_t data = 0; // spi needs dummy test
@@ -131,29 +111,45 @@ StatusType BMISensor:: _checkValidSensorsSettings(){
 
     /* read the error reg */
     rslt = reg->BMIGetRegs(BMI160_ERROR_REG_ADDR, &data, 1);
-    data = data >> 1;
-    data = data & BMI160_ERR_REG_MASK;
-    if (data == 1)
-    {
-        rslt = BMI160_E_ACCEL_ODR_BW_INVALID;
-    }
-    else if (data == 2)
-    {
-        rslt = BMI160_E_GYRO_ODR_BW_INVALID;
-    }
-    else if (data == 3)
-    {
-        rslt = BMI160_E_LWP_PRE_FLTR_INT_INVALID;
-    }
-    else if (data == 7)
-    {
-        rslt = BMI160_E_LWP_PRE_FLTR_INVALID;
-    }
-
-    return rslt;
-
+    if (rslt != BMI160_OK) return rslt;
+    data = (data >>1) & BMI160_ERR_REG_MASK;
+    if (data == 1) return BMI160_E_ACCEL_ODR_BW_INVALID;
+    
+    else if (data == 2) return BMI160_E_GYRO_ODR_BW_INVALID;
+    
+    else if (data == 3) return BMI160_E_LWP_PRE_FLTR_INT_INVALID;   
+    else if (data == 7) return BMI160_E_LWP_PRE_FLTR_INVALID;
+    
 }
 
+StatusType  BMISensor:: _softReset(){
+       
+    uint8_t data = BMI160_SOFT_RESET_CMD;
+  
+    StatusType rslt = reg->BMISetRegs(BMI160_COMMAND_REG_ADDR, &data, 1);
+    reg->delay(BMI160_SOFT_RESET_DELAY_MS);
+    if ((rslt == BMI160_OK) && (_setting.interface == Interface::SPI)){
+            /* Dummy read of 0x7F register to enable SPI Interface
+             * if SPI is used */
+            rslt =reg->BMIGetRegs(BMI160_SPI_COMM_TEST_ADDR, &data, 1);
+    }
+    if (rslt != BMI160_OK) return rslt;
+            /* Update the default parameters */
+    return _setDefaultSensor();
+    
+}
+
+StatusType BMISensor::_setDefaultSensor(){
+    _setting.accelConfig.bandwidth = Accel::bandWidth::BMI160_ACCEL_BW_NORMAL_AVG4;
+    _setting.accelConfig.outputDataRate = Accel::dataRate::BMI160_ACCEL_ODR_100HZ;
+    _setting.accelConfig.power = Accel::powerMode::BMI160_ACCEL_SUSPEND_MODE;
+    _setting.gyroConfig.range = Accel::range::BMI160_ACCEL_RANGE_2G;
+
+    _setting.gyroConfig.bandwidth = Gyro::bandWidth::BMI160_GYRO_BW_NORMAL_MODE;
+    _setting.gyroConfig.outputDataRate = Gyro::dataRate::BMI160_GYRO_ODR_100HZ;
+    _setting.gyroConfig.power = Gyro::powerMode::BMI160_GYRO_SUSPEND_MODE;
+    _setting.gyroConfig.range = Gyro::range::BMI160_GYRO_RANGE_2000_DPS;
+}
 // -----------Event makers -------------
 
 DataReady* BMISensor::_makeDataReadyEvent(Route route){
@@ -168,7 +164,7 @@ NoMotion* BMISensor::enableNoMotionEvent(Route route){
     return creator->make(route);
 }
 
-AnyMotionCreator* BMISensor::enableAnyMotionEvent(Route route){
+AnyMotion* BMISensor::enableAnyMotionEvent(Route route){
 
     AnyMotionCreator * creator = new AnyMotionCreator();
     return creator->make(route);

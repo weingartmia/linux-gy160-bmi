@@ -4,8 +4,8 @@
 
 
 
-// #include <unistd.h>
-// #include <linux/i2c-dev.h>
+#include <unistd.h>
+#include <linux/i2c-dev.h>
 
 Register::Register(Setting* setting):
 _setting(setting)
@@ -24,7 +24,7 @@ reg(Register::getInstance())
 
 };
 
-BaseDescriptor::BaseDescriptor(uint8_t enableReg, uint8_t enableMask, RegBit map1, RegBit map2,uint8_t enablePos, read::StatusBit read):
+BaseDescriptor::BaseDescriptor(uint8_t enableReg, uint8_t enableMask, RegBit map1, RegBit map2,uint8_t enablePos, read::info read):
 enableReg(enableReg),
 enableMask(enableMask),
 map1(map1),
@@ -36,18 +36,10 @@ read(read)
 };
 
 
-PositionDescriptor::PositionDescriptor(uint8_t enableReg, uint8_t enableMask, RegBit map1, RegBit map2,uint8_t enablePos,read::StatusBit read, uint8_t source, uint8_t sourcePos):
+PositionDescriptor::PositionDescriptor(uint8_t enableReg, uint8_t enableMask, RegBit map1, RegBit map2,uint8_t enablePos,read::info read, uint8_t source, uint8_t sourcePos):
 source(source),
 sourcePos(sourcePos),
 BaseDescriptor(enableReg,enableMask,map1, map2,enablePos,read)
-{
-
-};
-
-
-InterruptOutputDes::InterruptOutputDes(read::StatusBit fired, std::vector<InfoDes> info):
-info(info),
-fired(fired)
 {
 
 };
@@ -64,10 +56,7 @@ Register * Register::getInstance(){
 }
 
 StatusType Register::setCallback(_write write, _read read){ // setting callback for writing and reading from chip
-
-    // busReadAction = [this](uint8_t dev_addr, uint8_t reg_addr, uint8_t *data, uint16_t len){ return read(dev_addr, reg_addr,data, len);};
-    // busWriteAction = [this](uint8_t dev_addr, uint8_t reg_addr, uint8_t *read_data, uint16_t len){ return this->i2c->linuxI2CWrite(dev_addr,reg_addr, read_data, len);};
-    
+   
     if (!write || !read) return BMI160_E_NULL_PTR;   // works for function pointers and std::function
     busWriteAction = std::move(write);
     busReadAction  = std::move(read);
@@ -249,11 +238,11 @@ StatusType AccelStrategy::_prepareBuffer(uint8_t * data,uint8_t adress){
    StatusType rslt = reg->BMIGetRegs(adress, data, 2);
     if (rslt != BMI160_OK)
         return rslt;
-        rslt = _processBitSetting(&data[0],Accel::mask::BMI160_ACCEL_ODR_MASK,Accel::dataRate::BMI160_ACCEL_ODR_1600HZ, _config->outputDataRange);
+        rslt = _processBitSetting(&data[0],Accel::mask::BMI160_ACCEL_ODR_MASK,Accel::dataRate::BMI160_ACCEL_ODR_1600HZ, _config->outputDataRate);
         if (rslt != BMI160_OK)
             return rslt;
        
-        rslt = _processBitSetting(&data[0],Accel::mask::BMI160_ACCEL_RANGE_MASK,Accel::range::BMI160_ACCEL_RANGE_16G, _config->rate);
+        rslt = _processBitSetting(&data[0],Accel::mask::BMI160_ACCEL_RANGE_MASK,Accel::range::BMI160_ACCEL_RANGE_16G, _config->range);
         if (rslt != BMI160_OK)
             return rslt;    
         rslt = _processBitSetting(&data[1],Accel::mask::BMI160_ACCEL_BW_MASK,Accel::bandWidth::BMI160_ACCEL_BW_RES_AVG128, _config->bandwidth);
@@ -263,7 +252,6 @@ StatusType AccelStrategy::_prepareBuffer(uint8_t * data,uint8_t adress){
 
 StatusType AccelStrategy::_processUnderSampling(uint8_t * data){
   
-    uint8_t temp = 0;
     uint8_t preFilter[2] = { 0 };
 
     uint8_t disable = (_config->power == Accel::powerMode::BMI160_ACCEL_LOWPOWER_MODE ) ? 1:0;
@@ -326,11 +314,11 @@ StatusType GyroStrategy::_prepareBuffer(uint8_t * data,uint8_t adress ){
         return rslt;
 
 
-    rslt = _processBitSetting(&data[0],Gyro::mask::BMI160_GYRO_ODR_MASK,Gyro::dataRate::BMI160_GYRO_ODR_3200HZ, _config->outputDataRange);
+    rslt = _processBitSetting(&data[0],Gyro::mask::BMI160_GYRO_ODR_MASK,Gyro::dataRate::BMI160_GYRO_ODR_3200HZ, _config->outputDataRate);
     if (rslt != BMI160_OK)
         return rslt;
        
-    rslt = _processBitSetting(&data[0],Gyro::mask::BMI160_GYRO_RANGE_MASK,Gyro::range::BMI160_GYRO_RANGE_125_DPS, _config->rate);
+    rslt = _processBitSetting(&data[0],Gyro::mask::BMI160_GYRO_RANGE_MASK,Gyro::range::BMI160_GYRO_RANGE_125_DPS, _config->range);
     if (rslt != BMI160_OK)
         return rslt;    
     rslt = _processBitSetting(&data[1],Gyro::mask::BMI160_GYRO_BW_MASK,Gyro::bandWidth::BMI160_GYRO_BW_NORMAL_MODE, _config->bandwidth);
@@ -541,7 +529,7 @@ StatusType NoMotionCreator::configureInt(Route route ){
     
     _standartConfig(des,route,factory);
     factory->setSource(des);
-    _writer->flush() // write no motion duration
+    _writer->flush(); // write no motion duration
 
 }
 void SigMotionCreator::writeReg(){
@@ -580,8 +568,8 @@ StatusType AnyMotionCreator::configureInt(Route route){
 
 void AnyMotionCreator::writeReg(){
     event::AnyMotion * e =_prototype->getSetting();
-    _writer->add(INTAdress::intDataPos::BMI160_SLOPE_INT_DUR_MASK, INTAdress::interruptAdress::BMI160_INT_MOTION_0_ADDR,     currentEvent.duration);    // 0x03 in INT_MOTION_0
-    _writer->add(0xFF,  INTAdress::interruptAdress::BMI160_INT_MOTION_0_ADDR + 1, currentEvent.threshold);   // INT_MOTION_1, whole byte
+    _writer->add(INTAdress::intDataPos::BMI160_SLOPE_INT_DUR_MASK, INTAdress::interruptAdress::BMI160_INT_MOTION_0_ADDR, e->duration);    // 0x03 in INT_MOTION_0
+    _writer->add(0xFF,  INTAdress::interruptAdress::BMI160_INT_MOTION_0_ADDR + 1, e->threshold);   // INT_MOTION_1, whole byte
 
 }
 
@@ -627,14 +615,14 @@ StatusType OrientCreator::configureInt(Route route){
 void OrientCreator::writeReg(){
     event::Orientation * e = _prototype->getSetting();
   // INT_ORIENT_0
-    _writer->add(BMI160_ORIENT_MODE_MASK,  BMI160_INT_ORIENT_0_ADDR, e->mode);            // bits 1:0
-    _writer->add(BMI160_ORIENT_BLOCK_MASK, BMI160_INT_ORIENT_0_ADDR, e->blocking);        // bits 3:2
-    _writer->add(BMI160_ORIENT_HYST_MASK,  BMI160_INT_ORIENT_0_ADDR, e->hysteresisRaw);   // bits 7:4
+    _writer->add(BMI160_ORIENT_MODE_MASK,  INTAdress::interruptAdress::BMI160_INT_ORIENT_0_ADDR, e->mode);            // bits 1:0
+    _writer->add(BMI160_ORIENT_BLOCK_MASK, INTAdress::interruptAdress::BMI160_INT_ORIENT_0_ADDR, e->blocking);        // bits 3:2
+    _writer->add(BMI160_ORIENT_HYST_MASK,  INTAdress::interruptAdress::BMI160_INT_ORIENT_0_ADDR, e->hysteresisRaw);   // bits 7:4
 
     // INT_ORIENT_1
-    _writer->add(BMI160_ORIENT_THETA_MASK, BMI160_INT_ORIENT_1_ADDR, e->thetaRaw);        // bits 5:0
-    _writer->add(BMI160_ORIENT_UD_ENABLE,  BMI160_INT_ORIENT_1_ADDR, e->upDown);          // bit 6
-    _writer->add(BMI160_AXES_EN_MASK,      BMI160_INT_ORIENT_1_ADDR, e->axesExchange);    // bit 7
+    _writer->add(BMI160_ORIENT_THETA_MASK, INTAdress::interruptAdress::BMI160_INT_ORIENT_1_ADDR, e->thetaRaw);        // bits 5:0
+    _writer->add(BMI160_ORIENT_UD_ENABLE,  INTAdress::interruptAdress::BMI160_INT_ORIENT_1_ADDR, e->upDown);          // bit 6
+    _writer->add(BMI160_AXES_EN_MASK,      INTAdress::interruptAdress::BMI160_INT_ORIENT_1_ADDR, e->axesExchange);    // bit 7
 
 
 }
@@ -759,7 +747,7 @@ void DataReady ::describe(){
         {INTAdress::interruptAdress::BMI160_INT_MAP_1_ADDR, INTAdress::mask::BMI160_INT1_DATA_READY_MASK},
         {INTAdress::interruptAdress::BMI160_INT_MAP_1_ADDR, INTAdress::mask::BMI160_INT2_DATA_READY_MASK},
         INTAdress::pos::dataReadyEnable,
-        read::ST_DRDY
+        {read::ST_DRDY,0}
     );
 
 }
@@ -776,9 +764,9 @@ void NoMotion::describe(){
             axes,
             mask1,
             mask2,
-            INTAdress::intDataReg::BMI160_MOTION_SRC_INT_MASK,
             INTAdress::pos::noDataEnable,
-            read::ST_NO_MOTION,
+            {read::ST_NO_MOTION,1},
+            INTAdress::intDataReg::BMI160_MOTION_SRC_INT_MASK,
             INTAdress::pos::motionsSource
       
 
@@ -796,9 +784,9 @@ void SigMotion::describe(){
         INTAdress::enable::intEn0::BMI160_SIG_MOTION_INT_EN_MASK,
             mask1,
             mask2,
-            INTAdress::intDataReg::BMI160_MOTION_SRC_INT_MASK,
             INTAdress::pos::noDataEnable,
-            read::ST_SIG_MOT,
+            {read::ST_SIG_MOT,0},
+            INTAdress::intDataReg::BMI160_MOTION_SRC_INT_MASK,
             INTAdress::pos::motionsSource
     );
 }
@@ -816,9 +804,9 @@ void AnyMotion::describe(){
             axes,
             mask1,
             mask2,
-            INTAdress::intDataReg::BMI160_MOTION_SRC_INT_MASK,
             INTAdress::pos::noDataEnable,
-            read::ST_ANY_MOT,
+            {read::ST_ANY_MOT,2},
+            INTAdress::intDataReg::BMI160_MOTION_SRC_INT_MASK,
             INTAdress::pos::motionsSource
     );
 }
@@ -830,7 +818,7 @@ void StepDetect ::describe(){
         {INTAdress::interruptAdress::BMI160_INT_MAP_0_ADDR, INTAdress::mask::BMI160_INT1_LOW_STEP_DETECT_MASK},
         {INTAdress::interruptAdress::BMI160_INT_MAP_2_ADDR, INTAdress::mask::BMI160_INT2_LOW_STEP_DETECT_MASK},
         INTAdress::pos::stepDetectEnable,
-        read::ST_STEP
+        {read::ST_STEP,0}
 
     );
 
@@ -843,7 +831,7 @@ void Orient::describe(){
         {INTAdress::interruptAdress::BMI160_INT_MAP_2_ADDR, INTAdress::mask::BMI160_INT2_ORIENT_MASK},
         // INTAdress::interruptAdress::BMI160_INT_ORIENT_0_ADDR,
         INTAdress::pos::orientEnable,
-        read::ST_ORIENT
+        {read::ST_ORIENT,3}
     );
 
 }
@@ -864,10 +852,10 @@ void Tap::describe(){
         INTAdress::interruptAdress::BMI160_INT_ENABLE_0_ADDR,
         tap,
         map1,
-        map2,
-        INTAdress::intDataReg::BMI160_TAP_SRC_INT_MASK,
+        map2,  
         enablePos,
-        read::ST_TAP_SIGN,
+        {read::ST_TAP_SIGN,2},
+        INTAdress::intDataReg::BMI160_TAP_SRC_INT_MASK,
         INTAdress::pos::tapSource
         
        
@@ -880,7 +868,7 @@ void Flat::describe(){
         {INTAdress::interruptAdress::BMI160_INT_MAP_0_ADDR, INTAdress::mask::BMI160_INT1_FLAT_MASK},   
         {INTAdress::interruptAdress::BMI160_INT_MAP_2_ADDR, INTAdress::mask::BMI160_INT2_FLAT_MASK}, 
         INTAdress::pos::flatEnable,
-        read::ST_FLAT
+        {read::ST_FLAT,3}
         
     );
 }
@@ -891,7 +879,7 @@ void LowG::describe(){
         {INTAdress::interruptAdress::BMI160_INT_MAP_0_ADDR, INTAdress::mask::BMI160_INT1_LOW_G_MASK},   
         {INTAdress::interruptAdress::BMI160_INT_MAP_2_ADDR, INTAdress::mask::BMI160_INT2_LOW_G_MASK}, 
         INTAdress::pos::lowGEnable,
-        read::ST_LOW_G,
+        {read::ST_LOW_G,1},
         INTAdress::intDataReg::BMI160_LOW_HIGH_SRC_INT_MASK,
         INTAdress::pos::lowHighSource
 
@@ -907,7 +895,7 @@ void HighG::describe(){
         {INTAdress::interruptAdress::BMI160_INT_MAP_0_ADDR, INTAdress::mask::BMI160_INT1_HIGH_G_MASK},   
         {INTAdress::interruptAdress::BMI160_INT_MAP_2_ADDR, INTAdress::mask::BMI160_INT2_HIGH_G_MASK},
         INTAdress::pos::lowGEnable,
-        read::ST_HIGH_G,
+        {read::ST_HIGH_G,3},
         INTAdress::intDataReg::BMI160_LOW_HIGH_SRC_INT_MASK,
         INTAdress::pos::lowHighSource
     );
@@ -920,7 +908,7 @@ void FIFOFull::describe(){
         {INTAdress::interruptAdress::BMI160_INT_MAP_1_ADDR, INTAdress::mask::BMI160_INT1_FIFO_FULL_MASK},   // 0x20
         {INTAdress::interruptAdress::BMI160_INT_MAP_1_ADDR, INTAdress::mask::BMI160_INT2_FIFO_FULL_MASK},   // 0x02
         INTAdress::pos::fifoFullEnable,
-        read::ST_FIFO_FULL
+        {read::ST_FIFO_FULL,1}
     );
 }
 
@@ -931,7 +919,7 @@ void FIFOWatermark::describe(){
         {INTAdress::interruptAdress::BMI160_INT_MAP_1_ADDR, INTAdress::mask::BMI160_INT1_FIFO_WM_MASK},   // 0x20
         {INTAdress::interruptAdress::BMI160_INT_MAP_1_ADDR, INTAdress::mask::BMI160_INT2_FIFO_WM_MASK},   // 0x02
         INTAdress::pos::fifoWMEnable,
-        read::ST_FIFO_WM
+        {read::ST_FIFO_WM,1}
     );
 
 }
@@ -1033,9 +1021,9 @@ void AnyMotion::update(fifoRead out){
     Interrupt::update(out);
     if (!fired ) return;
 
-    x= out.data[read::ST_ANYM_FIRST_X.byte] & read::ST_ANYM_FIRST_X.mask;
-    y = out.data[read::ST_ANYM_FIRST_Y.byte] & read::ST_ANYM_FIRST_Y.mask;
-    z = out.data[read::ST_ANYM_FIRST_Z.byte] & read::ST_ANYM_FIRST_Z.mask;
+    x= out.data[_des->read.detailsByte] & read::ST_ANYM_FIRST_X.mask;
+    y = out.data[_des->read.detailsByte] & read::ST_ANYM_FIRST_Y.mask;
+    z = out.data[_des->read.detailsByte] & read::ST_ANYM_FIRST_Z.mask;
 }
 
 void StepDetect::update(fifoRead out){
@@ -1058,34 +1046,34 @@ StatusType StepDetect::_getSteps(){
 void Orient::update(fifoRead out){
     Interrupt::update(out);
     if (!fired) return;
-    facingDown = out.data[read::ST_ORIENT_Z.byte] & read::ST_ORIENT_Z.mask;
-    facing = static_cast<event::OrientationFacing>((out.data[read::ST_ORIENT_XY.byte] & read::ST_ORIENT_XY.mask) >> 4);
+    facingDown = out.data[_des->read.detailsByte] & read::ST_ORIENT_Z.mask;
+    facing = static_cast<event::OrientationFacing>((out.data[_des->read.detailsByte] & read::ST_ORIENT_XY.mask) >> 4);
 
 }
 
 void Tap::update(fifoRead out){
     Interrupt::update(out);
-    singleTap= out.data[read::ST_STAP.byte] & read::ST_STAP.mask;
-    doubleTap = out.data[read::ST_DTAP.byte]& read::ST_DTAP.mask;
+    singleTap= out.data[_des->read.main.byte] & read::ST_STAP.mask;
+    doubleTap = out.data[_des->read.main.byte]& read::ST_DTAP.mask;
 
-    x= out.data[read::ST_TAP_FIRST_X.byte] & read::ST_TAP_FIRST_X.mask;
-    y = out.data[read::ST_TAP_FIRST_Y.byte] & read::ST_TAP_FIRST_Y.mask;
-    z = out.data[read::ST_TAP_FIRST_Z.byte] & read::ST_TAP_FIRST_Z.mask;
+    x= out.data[_des->read.detailsByte] & read::ST_TAP_FIRST_X.mask;
+    y = out.data[_des->read.detailsByte] & read::ST_TAP_FIRST_Y.mask;
+    z = out.data[_des->read.detailsByte] & read::ST_TAP_FIRST_Z.mask;
 
 }
 
 void Flat::update(fifoRead out){
     Interrupt::update(out);
-    currentlyFlat = out.data[read::ST_FLAT_NOW.byte] & read::ST_FLAT_NOW.mask;
+    currentlyFlat = out.data[_des->read.detailsByte] & read::ST_FLAT_NOW.mask;
 }
 
 
 void HighG:: update(fifoRead out){
     Interrupt::update(out);
-    x= out.data[read::ST_HIGH_FIRST_X.byte] & read::ST_HIGH_FIRST_X.mask;
-    y= out.data[read::ST_HIGH_FIRST_Y.byte] & read::ST_ANYM_FIRST_Y.mask;
-    z = out.data[read::ST_HIGH_FIRST_Z.byte]& read::ST_HIGH_FIRST_Z.mask;
-    bool negative = out.data[read::ST_HIGH_SIGN.byte] & read::ST_HIGH_SIGN.mask;
+    x= out.data[_des->read.detailsByte] & read::ST_HIGH_FIRST_X.mask;
+    y= out.data[_des->read.detailsByte] & read::ST_ANYM_FIRST_Y.mask;
+    z = out.data[_des->read.detailsByte]& read::ST_HIGH_FIRST_Z.mask;
+    bool negative = out.data[_des->read.detailsByte] & read::ST_HIGH_SIGN.mask;
     direction = negative ? event::Direction::Negative : event::Direction::Positive;
 
 }
@@ -1400,7 +1388,7 @@ bool FIFOHandling::_checkFrameIndex(uint16_t * index, uint16_t len){
     return false;
 }
 
-StatusType FIFOHandling::readHeaderData(SensorData * out){
+StatusType FIFOHandling::readHeaderData(SensorData * out, bool isGyro){
 
     uint16_t sensorIndex =0;
 
@@ -1408,24 +1396,36 @@ StatusType FIFOHandling::readHeaderData(SensorData * out){
         frames header = static_cast<frames>(_cachedData[i] & fifo::BMI160_FIFO_TAG_INTR_MASK);
         switch (header){
             case frames::BMI160_FIFO_HEAD_A:
-                _unpackFrame(&i,&sensorIndex,fifo::BMI160_FIFO_A_LENGTH,0, out);
+                (!isGyro)?
+                _unpackFrame(&i,&sensorIndex,fifo::BMI160_FIFO_A_LENGTH,0, out):
+                _moveNextFrame(&i,fifo::BMI160_FIFO_A_LENGTH);
                 break;
             case frames::BMI160_FIFO_HEAD_M_A:
-                _unpackFrame(&i,&sensorIndex,fifo::BMI160_FIFO_MA_LENGTH,fifo::BMI160_FIFO_M_LENGTH, out);
+                (!isGyro)?
+                _unpackFrame(&i,&sensorIndex,fifo::BMI160_FIFO_MA_LENGTH,fifo::BMI160_FIFO_M_LENGTH, out):
+                _moveNextFrame(&i,fifo::BMI160_FIFO_MA_LENGTH);
                 break;
             case frames::BMI160_FIFO_HEAD_G_A:
-                _unpackFrame(&i,&sensorIndex,fifo::BMI160_FIFO_GA_LENGTH,fifo::BMI160_FIFO_G_LENGTH, out);
+                (!isGyro)?
+                _unpackFrame(&i,&sensorIndex,fifo::BMI160_FIFO_GA_LENGTH,fifo::BMI160_FIFO_G_LENGTH, out):
+                _unpackFrame(&i,&sensorIndex,fifo::BMI160_FIFO_GA_LENGTH,0, out);
                 break;
             case frames::BMI160_FIFO_HEAD_M_G_A:
-                _unpackFrame(&i,&sensorIndex,fifo::BMI160_FIFO_MGA_LENGTH,fifo::BMI160_FIFO_MG_LENGTH, out);
+                (!isGyro)?
+                _unpackFrame(&i,&sensorIndex,fifo::BMI160_FIFO_MGA_LENGTH,fifo::BMI160_FIFO_MG_LENGTH, out):
+                _unpackFrame(&i,&sensorIndex,fifo::BMI160_FIFO_MGA_LENGTH,fifo::BMI160_FIFO_M_LENGTH, out);
                 break;
             case frames::BMI160_FIFO_HEAD_M:
                 _moveNextFrame(&i,fifo::BMI160_FIFO_M_LENGTH);
                 break;
             case frames::BMI160_FIFO_HEAD_G:
+                (isGyro)?
+                _unpackFrame(&i, &sensorIndex, fifo::BMI160_FIFO_G_LENGTH,0,out):
                 _moveNextFrame(&i,fifo::BMI160_FIFO_G_LENGTH);
                 break;
             case frames::BMI160_FIFO_HEAD_M_G:
+                (isGyro)?
+                _unpackFrame(&i,&sensorIndex,fifo::BMI160_FIFO_MG_LENGTH,fifo::BMI160_FIFO_M_LENGTH,out):
                 _moveNextFrame(&i,fifo::BMI160_FIFO_MG_LENGTH);
                 break;
             case frames::BMI160_FIFO_HEAD_SENSOR_TIME:

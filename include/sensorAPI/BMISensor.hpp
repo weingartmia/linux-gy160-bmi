@@ -60,21 +60,17 @@ class BMISensor{
         bool _isConfigValid(); 
         StatusType _checkValidSensorsSettings();
 
-    
+        StatusType _setDefaultSensor();
    
         // ****Global Setting Operations**** 
-        StatusType softReset();
+        StatusType _softReset();
        
         Register* reg;
         Setting _setting;
 
         AccelStrategy accel;
         GyroStrategy gyro;
-      
-
-
-            
-
+        
 };
 
 

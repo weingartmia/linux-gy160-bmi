@@ -45,16 +45,28 @@ class StatusReader{ // reading register centralized system
         StatusReader(){
             reg(Register::getInstance())
         };
-        void attach(Interrupt<T,S>* interrupt) {  _events.push_back(interrupt);}; // attaching observers
-        void updateStatusInt(read::status *status) {_statusInt[*status] =true; };
+        void attach(Interrupt<T,S>* interrupt) {  _events.push_back(interrupt); updateStatusInt(interrupt);} // attaching observers
+    
         StatusType readEvent();
     
     private:
+        void updateStatusInt(Interrupt<T,S>* interrupt) {
+            read::info s = e->getDes().read;
+           
+            _statusInt[s.main.byte] =true;
+            _statusInt[s.byteDetails] = true;
+            
+        };
         void _notify(Interrupt<T,S> * event, fifoRead data) {event->update(data);}; // subject related notify from concrete observer
         StatusType _readInterruptState(fifoRead &data);
         Register* reg;
         std::vector<Interrupt<T,S>*> _events; // cached  observers 
-        std::map<read::status, bool> _statusInt;
+        std::map<read::status, bool> _statusInt = {
+            read::BMI160_INT_STATUS_0 = false;
+            read::BMI160_INT_STATUS_1 = false;
+            read::BMI160_INT_STATUS_2 = false;
+            read::BMI160_INT_STATUS_3 = false;
+        };
 
 
 };
@@ -104,7 +116,7 @@ class FIFOHandling{ // first in first data out responsibilities
         StatusType getFIFOData();
         StatusType setFIFOConfig(uint8_t config, uint8_t enable);
 
-        StatusType readHeaderData(SensorData * out);
+        StatusType readHeaderData(SensorData * out, bool isGyro);
 
     private:
         // **** setting FIFO config functions****
@@ -127,22 +139,21 @@ class FIFOHandling{ // first in first data out responsibilities
         uint8_t *_cachedData;
         
 };
-
+class DataReady;
 class SensorStrategy{ // strategy for providing standart interface for sensors
     public:
         SensorData *  read();
-        virtual StatusType init(Setting * setting, DataReady * creator);
+        virtual StatusType init(Setting * setting, DataReady * creator) =0;
     protected:
 
-        void _makeDatareadyEvent();
-
-        virtual StatusType _readData(SensorData* out);
+     
+        virtual StatusType _readData(SensorData* out) =0;
         StatusType _readBufferData(SensorData* out, const int16_t size, uint8_t adress);
         StatusType _setConfig(uint8_t configAdress,  uint8_t rangeAdress);
         virtual StatusType _prepareBuffer(uint8_t *data,  uint8_t adress)= 0;
         StatusType _processBitSetting(uint8_t *data, uint8_t mask,  uint8_t threshold, uint8_t settingValue);
 
-        virtual StatusType _setPower();
+        virtual StatusType _setPower() =0;
 
         Register * reg;
         SensorConfig * _config;
@@ -151,21 +162,23 @@ class SensorStrategy{ // strategy for providing standart interface for sensors
         DataReady* _reader;
 };
 
-class AccelStrategy final : SensorStrategy{
+class AccelStrategy final : public SensorStrategy{
     public:
-        StatusType _readData(SensorData* out) override;
+       
         StatusType init(Setting * setting, DataReady * creator) override;
 
     private:
+         StatusType _readData(SensorData* out) override;
         StatusType _processUnderSampling(uint8_t * data);
         StatusType _setPower() override;
         StatusType _prepareBuffer(uint8_t * data, uint8_t adress) override;
 };
-class GyroStrategy final :SensorStrategy{
+class GyroStrategy final : public SensorStrategy{
     public:
-        StatusType _readData(SensorData* out) override;
+       
         StatusType init(Setting * setting, DataReady * creator) override;
     private:
+         StatusType _readData(SensorData* out) override;
         StatusType _setPower() override;
         StatusType _prepareBuffer(uint8_t * data, uint8_t adress) override;
 
@@ -210,6 +223,8 @@ class INTPinConfiguration{ // class for configuring pins
 };
 
 // --------Classes for creating structure of interrupts ---------
+class BaseDescriptor;
+
 template <class instance>
 class AbstractInterruptFactory{ // abstract factory 
 
@@ -242,11 +257,6 @@ class SystemInterruptFactory : public AbstractInterruptFactory<SystemInterruptFa
         StatusType mapHardwareInterrupt(BaseDescriptor * des, Route route);
 
 };
-
-// class ModeInterruptFactory: public AbstractInterruptFactory<ModeInterruptFactory>{
-//     public:
-       
-// };
 
 class PositionInterruptFactory : public AbstractInterruptFactory<PositionInterruptFactory>{
 
@@ -389,19 +399,19 @@ class FIFOWatermarkCreator : public InterruptCreator<FIFOWatermark>{
 // **** common descriptors****
 class BaseDescriptor{ // Product returned by system interrupt and abstract factory
     public:
-        BaseDescriptor(uint8_t enableReg, uint8_t enableMask, RegBit map1, RegBit map2,uint8_t enablePos, read::StatusBit read);
+        BaseDescriptor(uint8_t enableReg, uint8_t enableMask, RegBit map1, RegBit map2,uint8_t enablePos, read::info read);
         uint8_t enableReg;
         uint8_t enableMask;
         RegBit map1;
         RegBit map2;
-        read::StatusBit read;
+        read::info read;
 
         uint8_t enablePos;
 
 };
 class PositionDescriptor : public BaseDescriptor{
     public:
-        PositionDescriptor(uint8_t enableReg, uint8_t enableMask, RegBit map1, RegBit map2,uint8_t enablePos,read::StatusBit read, uint8_t source, uint8_t sourcePos);
+        PositionDescriptor(uint8_t enableReg, uint8_t enableMask, RegBit map1, RegBit map2,uint8_t enablePos,read::info read, uint8_t source, uint8_t sourcePos);
         uint8_t source;
         uint8_t sourcePos;
         
@@ -419,23 +429,6 @@ class InterruptOutputDes {
         bool hasInfo;
 };
 
-// // ----Output data----
-
-// class OutputData{
-//     public:
-//         bool fired;
-
-// };
-
-// class NoMotionOutput: OutputData{
-//     public:
-//         uint16_t x;
-//         uint16_t y;
-//         uint16_t z;
-// };
-
-
-
 
 // *** Interrupt products ***
 template < typename des, typename setting>
@@ -452,7 +445,7 @@ class Interrupt{ // abstract class for all interrputs returned by abstract facto
         des * getDes(){ if (_des == nullptr) describe(); return _des};
     
         virtual void update(fifoRead data) {
-            fired= data.data[_des->read.byte] & _des->read.mask;
+            fired= data.data[_des->read.main.byte] & _des->read.main.mask;
         };
         
         virtual void describeIntPin(Route route) =0;
@@ -467,8 +460,7 @@ class Interrupt{ // abstract class for all interrputs returned by abstract facto
         des* _des;
         setting currentEvent;
         h::IntInfo _intPinInfo;
-        read::status  status;
- 
+  
         Register * reg;
         
 };
@@ -480,23 +472,15 @@ class DataReady:public Interrupt< BaseDescriptor,event::None>{
     public:
         void describeIntPin(Route route) override;
         void describe() override;
-        void update(fifoRead override);
+        
 };
 
 class NoMotion: public Interrupt<PositionDescriptor, event::NoMotion>{
     public:     
-        
-        // StatusType _setDuration(PositionDescriptor * des) override;
-        
 
-        // void _describe() override;
         void describeIntPin(Route route) override;
         void describe() override;
-        void update(fifoRead data) override;
-
-   
      
-        // event::NoMotion currentEvent;
 
 };
 
@@ -508,16 +492,6 @@ class SigMotion:public Interrupt <PositionDescriptor, event::SigMotion>{
         void describeIntPin(Route route) override;
         void update(fifoRead data) override;
         uint8_t x,y,z;
-        // StatusType _enableEvent(BaseDescriptor * des) override {Interrupt::_enableEvent(des);};
-       
-        // StatusType _setDuration(PositionDescriptor * des) override;
-
-        // uint8_t _maskOperator(BaseDescriptor * des ) override;
-       
-
-        // void _describe() override;
-
-        
 
 };
 
@@ -528,12 +502,6 @@ class AnyMotion :public Interrupt<PositionDescriptor, event::AnyMotion>{
         void update(fifoRead data);
         uint8_t x,y,z;
         
-       
-    //     StatusType _setDuration(PositionDescriptor * des) override;
-     
-    //    void _describe() override;
-
-    //     event::AnyMotion currentEvent;
 
 
 };
@@ -548,11 +516,6 @@ class StepDetect: public Interrupt<BaseDescriptor, event::StepDetect>{
     private:
         StatusType _getSteps();
 
-    //     StatusType _setMode(ModeDescriptor * des) override;
-
-    //     void _describe() override;
-
-    //     event::StepDetect currentEvent;
 };
 
 class Tap: public Interrupt<PositionDescriptor, event::Tap>{
@@ -560,16 +523,10 @@ class Tap: public Interrupt<PositionDescriptor, event::Tap>{
        bool doubleTap;
        bool singleTap;
        uint8_t x,y,z;
+
         void describeIntPin(Route route) override;
         void describe() override;
        void update(fifoRead out) override;
-        // StatusType _enableEvent(BaseDescriptor * des) override {Interrupt::_enableEvent(des);}; // skipping parents class default implemenation
-        // StatusType _setDuration(PositionDescriptor *) override;
-    
- 
-        // void _describe() override;
-
-        // event::Tap currentEvent;
 
 };
 class Orient: public Interrupt<BaseDescriptor, event::Orientation>{
@@ -587,11 +544,7 @@ class Flat: public Interrupt<BaseDescriptor, event::Flat>{
         void describe() override;   
         void update(fifoRead out) override; 
         bool currentlyFlat;
-        // StatusType _setMode(ModeDescriptor* des) override;
-
-        // void _describe() override;
-
-        // event::Flat currentEvent;
+  
 
 };
 
@@ -602,12 +555,6 @@ class LowG: public Interrupt<PositionDescriptor, event::LowG>{
         void update(fifoRead out) override;
 
 
-    //     void _describe() override;
-
-    //     StatusType _setParam(SourceDescriptor* des) override;
-
-    //     event::LowG currentEvent;
-
 };
 
 class HighG : public Interrupt<PositionDescriptor,event::HighG>{
@@ -617,12 +564,7 @@ class HighG : public Interrupt<PositionDescriptor,event::HighG>{
         void update(fifoRead out) override;
         uint8_t x,y,z;
         event::Direction direction;
-        // void _describe() override;
 
-        // StatusType _setParam(SourceDescriptor* des)override;
-        // StatusType _enableEvent(BaseDescriptor *des) override {PosInterrupt::_enableEvent(des);}; 
-
-        // event::HighG currentEvent;
 
 };
 

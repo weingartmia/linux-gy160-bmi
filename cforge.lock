@@ -1,0 +1,8 @@
+# cforge.lock - DO NOT EDIT MANUALLY
+# Tracks dependency versions AND build-cache state for incremental rebuilds.
+
+[buildcache]
+# Auto-generated. Tracks change detection for incremental builds.
+generated = "2026-12-22T16:23:01Z"
+config_hash = "e9d34246ed42dd7e"
+
