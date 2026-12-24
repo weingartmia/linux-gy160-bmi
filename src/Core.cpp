@@ -1218,7 +1218,13 @@ StatusType StatusReader<T,S>::readEvent(){
 
 // ----------FIFO handling --------------
 
-StatusType FIFOHandling::setFIFOConfig(uint8_t config, uint8_t enable){
+StatusType FIFOHandling::setFIFOConfig(FIFOEnable *set, uint8_t enable){
+    uint8_t config = ((set->accel)? fifo::en::BMI160_FIFO_ACCEL : 0) |
+                        ((set->gyro)? fifo::en::BMI160_FIFO_GYRO : 0) |
+                        ((set->header)? fifo::en::BMI160_FIFO_HEADER :0)|
+                        ((set->tagInt1)? fifo::en::BMI160_FIFO_TAG_INT1 : 0)|
+                        ((set->tagInt2)? fifo::en::BMI160_FIFO_TAG_INT2 :0)|
+                        ((set->time)? fifo::en::BMI160_FIFO_TIME :0);
   
     uint8_t data = 0;
     uint8_t regAddr = fifo::BMI160_FIFO_CONFIG_1_ADDR;
@@ -1230,7 +1236,7 @@ StatusType FIFOHandling::setFIFOConfig(uint8_t config, uint8_t enable){
     if (fifo_config > 0){
             if (enable == BMI160_ENABLE) data = data | fifo_config;     
             else data = data & (~fifo_config);     
-        }
+    }
 
             /* write fifo frame content configuration*/
     rslt = reg->BMISetRegs(regAddr, &data, fifo::BMI160_ONE);
@@ -1325,17 +1331,17 @@ void FIFOHandling::_unpackData(uint16_t  start, SensorData* out){
     uint16_t data_lsb;
     uint16_t data_msb;
 
-    /* Gyro raw x data */
+    /*  raw x data */
     data_lsb = _cachedData[start++];
     data_msb = _cachedData[start++];
     out->x = static_cast<int16_t>((data_msb << 8) | data_lsb);
 
-    /* Gyro raw y data */
+    /*  raw y data */
     data_lsb = _cachedData[start++];
     data_msb = _cachedData[start++];
     out->y = static_cast<int16_t>((data_msb << 8) | data_lsb);
 
-    /* Gyro raw z data */
+    /*  raw z data */
     data_lsb = _cachedData[start++];
     data_msb = _cachedData[start++];
     out->z = static_cast<int16_t>((data_msb << 8) | data_lsb);

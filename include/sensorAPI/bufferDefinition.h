@@ -885,6 +885,7 @@ constexpr uint8_t BMI160_FIFO_TAG_INT1_ENABLE = 0x08;
 constexpr uint8_t BMI160_FIFO_HEAD_ENABLE     = 0x10;
 constexpr uint8_t BMI160_FIFO_M_ENABLE        = 0x20;
 constexpr uint8_t BMI160_FIFO_A_ENABLE        = 0x40;
+
 constexpr uint8_t BMI160_FIFO_M_A_ENABLE      = 0x60;
 constexpr uint8_t BMI160_FIFO_G_ENABLE        = 0x80;
 constexpr uint8_t BMI160_FIFO_M_G_ENABLE      = 0xA0;

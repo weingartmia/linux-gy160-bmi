@@ -1,0 +1,14 @@
+[Unit]
+Description=Third hand IMU daemon
+After=network.target
+
+[Service]
+Type=simple
+ExecStart=/home/pi/third-hand/build/third-hand
+WorkingDirectory=/home/pi/third-hand
+User=pi
+Restart=on-failure
+RestartSec=2
+
+[Install]
+WantedBy=multi-user.target

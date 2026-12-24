@@ -112,17 +112,20 @@ class SPIBus final: public Bus{
 class FIFOHandling{ // first in first data out responsibilities
 
     public:
-        FIFOHandling();
+        FIFOHandling(FIFOInfo * info):_info(info){};
         StatusType getFIFOData();
-        StatusType setFIFOConfig(uint8_t config, uint8_t enable);
+        
+        StatusType setFIFOConfig(FIFOEnable* config, uint8_t enable);
 
         StatusType readHeaderData(SensorData * out, bool isGyro);
 
     private:
+
         // **** setting FIFO config functions****
         StatusType _setDown(uint8_t fifoDown);
         StatusType _getByteCounter(uint16_t  * bytes);
         StatusType _flush();
+
         // **** getting data ****
         
         StatusType _checkFrameValidity();

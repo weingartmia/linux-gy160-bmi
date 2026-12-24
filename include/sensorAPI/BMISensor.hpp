@@ -70,6 +70,7 @@ class BMISensor{
 
         AccelStrategy accel;
         GyroStrategy gyro;
+        FIFOHandling fifo;
         
 };
 

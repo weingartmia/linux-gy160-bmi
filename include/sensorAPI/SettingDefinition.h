@@ -323,6 +323,8 @@ struct FIFOInfo{
     
 };
 
+struct FIFOEnable {bool gyro, accel,header,tagInt1,tagInt2,time;};
+
 struct Setting
 {
     /*! Chip Id */
@@ -334,42 +336,22 @@ struct Setting
     uint8_t id;// for i2c or spi
 
     /*! 0 - I2C , 1 - SPI Interface */
-    Interface interface = I2C; // DEFAULT IS I2C
+    Interface interface = I2C; // default interface is I2C
 
-    // Run FOC calibration at start
-    bool runFOC = false; 
-
-    /*! Hold active interrupts status for any and sig motion
-     *  0 - Any-motion enable, 1 - Sig-motion enable,
-     *  -1 neither any-motion nor sig-motion selected */
-    enum bmi160_any_sig_motion_active_interrupt_state any_sig_sel;
-
+ 
     /*! Structure to configure Accel sensor */
     struct SensorConfig accelConfig;
 
-    /*! Structure to hold previous/old accel config parameters.
-     * This is used at driver level to prevent overwriting of same
-     * data, hence user does not change it in the code */
-    // struct bmi160_cfg prev_accel_cfg;
-
+ 
     /*! Structure to configure Gyro sensor */
     struct SensorConfig gyroConfig;
 
-    /*! Structure to hold previous/old gyro config parameters.
-     * This is used at driver level to prevent overwriting of same
-     * data, hence user does not change it in the code */
-    // struct bmi160_cfg prev_gyro_cfg;
-
-    /*! Structure to configure the auxiliary sensor */
-    // struct bmi160_aux_cfg aux_cfg;
-
-    /*! Structure to hold previous/old aux config parameters.
-     * This is used at driver level to prevent overwriting of same
-     * data, hence user does not change it in the code */
-    // struct bmi160_aux_cfg prev_aux_cfg;
 
     /*! FIFO related configurations */
-    struct bmi160_fifo_frame *fifo;
+    struct FIFOInfo fifo;
+
+    /*! Determines which data should be read with fifo  FIFO  */
+    struct FIFOEnable enable;
 
     INTPinConfig IntConfig;
 
