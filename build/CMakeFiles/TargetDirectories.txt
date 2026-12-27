@@ -1,0 +1,9 @@
+/home/mi/Workspace/linux-gy160-bmi/build/CMakeFiles/sensorAPI.dir
+/home/mi/Workspace/linux-gy160-bmi/build/CMakeFiles/package.dir
+/home/mi/Workspace/linux-gy160-bmi/build/CMakeFiles/package_source.dir
+/home/mi/Workspace/linux-gy160-bmi/build/CMakeFiles/edit_cache.dir
+/home/mi/Workspace/linux-gy160-bmi/build/CMakeFiles/rebuild_cache.dir
+/home/mi/Workspace/linux-gy160-bmi/build/CMakeFiles/list_install_components.dir
+/home/mi/Workspace/linux-gy160-bmi/build/CMakeFiles/install.dir
+/home/mi/Workspace/linux-gy160-bmi/build/CMakeFiles/install/local.dir
+/home/mi/Workspace/linux-gy160-bmi/build/CMakeFiles/install/strip.dir

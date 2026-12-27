@@ -14,18 +14,6 @@
 
 #endif
 
-// class FOCHandling{
-//     public:
-//         //Set calibration if isn't factory set
-//         int8_t startFoc(const struct bmi160_foc_conf *foc_conf,struct bmi160_offsets *offset, struct bmi160Setting const *dev);
-
-//         int8_t bmi160_set_offsets(const struct bmi160_foc_conf *foc_conf,
-//                           const struct bmi160_offsets *offset,
-//                           struct bmi160_dev const *dev);
-
-//     private:
-
-// };
 
 class BMISensor{
     public:
@@ -43,15 +31,13 @@ class BMISensor{
         Flat * enableFlatEvent(Route route);
         LowG * enableLowGEvent(Route route);
         HighG * enableHighGEvent(Route route);
-
-
-
- 
     private:
 
         Bus* bus;
-
+        // ***** System events makers*****
         DataReady * _makeDataReadyEvent(Route route);
+        FIFOWatermark* _makeWatermark();
+        FIFOFull* _makeFull();
         
         // ****Init functions****
         StatusType _initBMI(); // Selecting i2c/spi and reading chip id
@@ -68,9 +54,9 @@ class BMISensor{
         Register* reg;
         Setting _setting;
 
-        AccelStrategy accel;
-        GyroStrategy gyro;
-        FIFOHandling fifo;
+        GetDataAbstraction * accel;
+        GetDataAbstraction * gyro;
+        
         
 };
 

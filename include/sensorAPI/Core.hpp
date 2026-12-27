@@ -109,89 +109,11 @@ class SPIBus final: public Bus{
 
 };
 
-class FIFOHandling{ // first in first data out responsibilities
-
-    public:
-        FIFOHandling(FIFOInfo * info):_info(info){};
-        StatusType getFIFOData();
-        
-        StatusType setFIFOConfig(FIFOEnable* config, uint8_t enable);
-
-        StatusType readHeaderData(SensorData * out, bool isGyro);
-
-    private:
-
-        // **** setting FIFO config functions****
-        StatusType _setDown(uint8_t fifoDown);
-        StatusType _getByteCounter(uint16_t  * bytes);
-        StatusType _flush();
-
-        // **** getting data ****
-        
-        StatusType _checkFrameValidity();
-        bool _checkFrameIndex(uint16_t * i, uint16_t len);
-        void _unpackSkippedFrame(uint16_t * index);
-        void _unpackSensorTimeFrame(uint16_t * index);
-        void _unpackFrame(uint16_t* index,uint16_t * sensorIndex, uint8_t len, uint8_t unpack, SensorData* out);
-        void _unpackData(uint16_t  startIndex , SensorData* out);
-        void _moveNextFrame(uint16_t * index, uint8_t len);
-
-        FIFOInfo * _info;
-        Register* reg;
-
-        uint8_t *_cachedData;
-        
-};
-class DataReady;
-class SensorStrategy{ // strategy for providing standart interface for sensors
-    public:
-        SensorData *  read();
-        virtual StatusType init(Setting * setting, DataReady * creator) =0;
-    protected:
-
-     
-        virtual StatusType _readData(SensorData* out) =0;
-        StatusType _readBufferData(SensorData* out, const int16_t size, uint8_t adress);
-        StatusType _setConfig(uint8_t configAdress,  uint8_t rangeAdress);
-        virtual StatusType _prepareBuffer(uint8_t *data,  uint8_t adress)= 0;
-        StatusType _processBitSetting(uint8_t *data, uint8_t mask,  uint8_t threshold, uint8_t settingValue);
-
-        virtual StatusType _setPower() =0;
-
-        Register * reg;
-        SensorConfig * _config;
-        uint8_t  _cachedPower ;
-        SensorData * _cachedData;
-        DataReady* _reader;
-};
-
-class AccelStrategy final : public SensorStrategy{
-    public:
-       
-        StatusType init(Setting * setting, DataReady * creator) override;
-
-    private:
-         StatusType _readData(SensorData* out) override;
-        StatusType _processUnderSampling(uint8_t * data);
-        StatusType _setPower() override;
-        StatusType _prepareBuffer(uint8_t * data, uint8_t adress) override;
-};
-class GyroStrategy final : public SensorStrategy{
-    public:
-       
-        StatusType init(Setting * setting, DataReady * creator) override;
-    private:
-         StatusType _readData(SensorData* out) override;
-        StatusType _setPower() override;
-        StatusType _prepareBuffer(uint8_t * data, uint8_t adress) override;
-
-};
-
 
 // ----------- Classes orientented about behaviour for interrupts--------
 
 
-class IntSettingHandler{ // class for checking availibity binding between interrupts
+class IntSettingHandler{ // class for checking availabity binding between interrupts
     public:
         h::BindingStatus control(h::IntInfo*info);
     private:
@@ -586,4 +508,108 @@ class FIFOWatermark: public Interrupt<BaseDescriptor, event::None>{
         void update(fifoRead out) override;
 
 };
+
+
+class GetDataAbstraction{ 
+    public:
+        virtual StatusType init(Setting *_setting) =0; 
+        virtual SensorData *read() =0;
+ 
+    protected:
+        SensorData *_cachedData;
+};
+
+
+
+class FIFOHandling : public GetDataAbstraction{ // first in first data out responsibilities
+
+    public:
+        FIFOHandling(FIFOWatermark * wm,FIFOFull * fl, bool isGyro);
+        StatusType init(Setting * seting) override;
+        SensorData * read() override;
+       
+
+        StatusType readHeaderData( bool isGyro);
+
+    private:
+       enum class FrameStatus {Ok, Incomplete, OverRead, Invalid };
+        StatusType _setFIFOConfig(FIFOEnable* config, uint8_t enable);
+
+        // **** setting FIFO config functions****
+        StatusType _setDown(uint8_t fifoDown);
+        StatusType _getByteCounter(uint16_t  * bytes);
+        StatusType _flush();
+
+        // **** getting data ****
+        StatusType _getFIFOData();
+        FrameStatus _checkFrameValidity(uint16_t i, size_t &payload);
+
+        bool _checkSkippedFrames();
+
+        bool _checkFrameIndex(uint16_t * i, uint16_t len);
+        void _unpackSkippedFrame(uint16_t * index);
+        void _unpackSensorTimeFrame(uint16_t * index);
+        void _unpackFrame(uint16_t* index,uint16_t * sensorIndex, uint8_t len, uint8_t unpack);
+        void _unpackData(uint16_t  startIndex );
+        void _moveNextFrame(uint16_t * index, uint8_t len);
+
+        FIFOInfo * _info;
+        Register* reg;
+
+        FIFOFull *_full;
+        FIFOWatermark *_watermark;
+
+        bool _isGyro;
+
+        uint8_t *_cachedRaw;
+        uint16_t _idx;
+
+     
+        
+};
+
+class SensorStrategy : public GetDataAbstraction{ // strategy for providing standart interface for sensors
+    public:
+        SensorStrategy(DataReady* r);
+        SensorData *  read() override;
+       
+    protected:
+
+     
+        virtual StatusType _readData(SensorData* out) =0;
+        StatusType _readBufferData(SensorData* out, const int16_t size, uint8_t adress);
+        StatusType _setConfig(uint8_t configAdress,  uint8_t rangeAdress);
+        virtual StatusType _prepareBuffer(uint8_t *data,  uint8_t adress)= 0;
+        StatusType _processBitSetting(uint8_t *data, uint8_t mask,  uint8_t threshold, uint8_t settingValue);
+
+        virtual StatusType _setPower() =0;
+
+        Register * reg;
+        SensorConfig * _config;
+        uint8_t  _cachedPower ;
+        DataReady* _reader;
+};
+
+class AccelStrategy final : public SensorStrategy{
+    public:
+       using SensorStrategy::SensorStrategy;
+        StatusType init(Setting * setting) override;
+
+    private:
+        StatusType _readData(SensorData* out) override;
+        StatusType _processUnderSampling(uint8_t * data);
+        StatusType _setPower() override;
+        StatusType _prepareBuffer(uint8_t * data, uint8_t adress) override;
+};
+class GyroStrategy final : public SensorStrategy{
+    public:
+        using SensorStrategy::SensorStrategy;
+        StatusType init(Setting * setting) override;
+    private:
+         StatusType _readData(SensorData* out) override;
+        StatusType _setPower() override;
+        StatusType _prepareBuffer(uint8_t * data, uint8_t adress) override;
+
+};
+
 

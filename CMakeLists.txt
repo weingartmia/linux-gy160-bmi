@@ -30,7 +30,10 @@ set(CMAKE_C_STANDARD 11)
 set(CMAKE_C_STANDARD_REQUIRED ON)
 set(CMAKE_C_EXTENSIONS OFF)
 
-# platform detection
+target_include_directories(linux-gy160-bmi PRIVATE include)
+
+
+# platform detectionExceptions
 if(WIN32)
     set(CFORGE_PLATFORM "windows")
 elseif(APPLE)

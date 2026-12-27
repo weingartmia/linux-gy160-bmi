@@ -1,42 +1,44 @@
 
 #include <iostream>
 
-#include "include/sensorAPI/BMISensor.hpp"
-#include "include/sensorAPI/SettingDefinition.h"
-#include "include/sensorAPI/bufferDefinition.h"
+#include "./include/sensorAPI/BMISensor.hpp"
+#include "./include/sensorAPI/SettingDefinition.h"
+#include "./include/sensorAPI/bufferDefinition.h"
 
-
-
-// #include "BMI160_SensorAPI/bmi160.h"
-// #include "BMI160_SensorAPI/bmi160_defs.h"
 
 BMISensor::BMISensor(Setting setting): 
-_setting(setting),
-fifo(&setting.fifo)
+_setting(setting)
 {
     
     
 }
 // --------------- Public API --------------
 void BMISensor::init(){
+    Register::makeInstance(&_setting);
     _initBMI();
 
     DataReady * d= _makeDataReadyEvent(_setting.dataReadyRoute);
+    FIFOWatermark * w =_makeWatermark();
+    FIFOFull * f =_makeFull();
     
-    fifo.setFIFOConfig(&_setting.enable,BMI160_ENABLE);
-    accel.init(&_setting,d);
-    gyro.init(&_setting,d);
+    if (_setting.enable.accel) accel = new FIFOHandling(w,f,false);
+    else accel = new AccelStrategy(d);
+    if (_setting.enable.gyro) gyro = new FIFOHandling(w,f,true);
+    else gyro= new GyroStrategy(d);
+
+    accel->init(&_setting);
+    gyro->init(&_setting); 
 
 
 }
 
 SensorData BMISensor::readAccel(){
-    if (_setting.enable.accel) return fifo.
-    return *accel.read();
+   
+    return *accel->read();
 }
 
 SensorData BMISensor::readGyro(){
-    return * gyro.read();
+    return * gyro->read();
 }
 
 
@@ -101,7 +103,7 @@ StatusType BMISensor::_setInterface(){
 
 bool BMISensor::_isConfigValid(){ 
    
-    if ((this->_setting.interface == NULL )  || (this->_setting.fifo == NULL) || (this->_setting.any_sig_sel== NULL))
+    if ((this->_setting.interface == NULL )  )
     {
         return false;
     }
@@ -226,6 +228,17 @@ HighG* BMISensor::enableHighGEvent(Route route){
     return creator->make(route);
 }
 
+FIFOWatermark* BMISensor ::_makeWatermark(){
+    FIFOWatermarkCreator wc =  FIFOWatermarkCreator();
+    return wc.make(_setting.fifo.fifoWatermark);
+
+}
+FIFOFull * BMISensor:: _makeFull(){
+    FIFOFullCreator f =  FIFOFullCreator();
+    return f.make(_setting.fifo.FIFOFull);
+
+
+}
 
 
 

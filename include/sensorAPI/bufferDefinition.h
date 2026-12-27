@@ -848,71 +848,74 @@ namespace Accel{
 namespace fifo {
 
 /** length definitions */
-constexpr uint8_t BMI160_ONE   = 1;
-constexpr uint8_t BMI160_TWO   = 2;
-constexpr uint8_t BMI160_THREE = 3;
-constexpr uint8_t BMI160_FOUR  = 4;
-constexpr uint8_t BMI160_FIVE  = 5;
+    constexpr uint8_t BMI160_ONE   = 1;
+    constexpr uint8_t BMI160_TWO   = 2;
+    constexpr uint8_t BMI160_THREE = 3;
+    constexpr uint8_t BMI160_FOUR  = 4;
+    constexpr uint8_t BMI160_FIVE  = 5;
 
-constexpr uint8_t BMI160_FIFO_LEVEL_MARGIN = 16;
-constexpr uint8_t BMI160_FIFO_FLUSH_VALUE  = 0xB0;
+    constexpr uint8_t BMI160_FIFO_LEVEL_MARGIN = 16;
+    constexpr uint8_t BMI160_FIFO_FLUSH_VALUE  = 0xB0;
 
-constexpr uint8_t BMI160_FIFO_FULL_INT_MASK = 0x20;
-constexpr uint8_t BMI160_FIFO_WTM_INT_MASK  = 0x40;
+    constexpr uint8_t BMI160_FIFO_FULL_INT_MASK = 0x20;
+    constexpr uint8_t BMI160_FIFO_WTM_INT_MASK  = 0x40;
 
-constexpr uint8_t BMI160_FIFO_FULL_INT_PIN1_POS  = 5;
-constexpr uint8_t BMI160_FIFO_FULL_INT_PIN1_MASK = 0x20;
-constexpr uint8_t BMI160_FIFO_FULL_INT_PIN2_POS  = 1;
-constexpr uint8_t BMI160_FIFO_FULL_INT_PIN2_MSK  = 0x02;
+    constexpr uint8_t BMI160_FIFO_FULL_INT_PIN1_POS  = 5;
+    constexpr uint8_t BMI160_FIFO_FULL_INT_PIN1_MASK = 0x20;
+    constexpr uint8_t BMI160_FIFO_FULL_INT_PIN2_POS  = 1;
+    constexpr uint8_t BMI160_FIFO_FULL_INT_PIN2_MSK  = 0x02;
 
-constexpr uint8_t BMI160_FIFO_WTM_INT_PIN1_POS  = 6;
-constexpr uint8_t BMI160_FIFO_WTM_INT_PIN1_MASK = 0x40;
-constexpr uint8_t BMI160_FIFO_WTM_INT_PIN2_POS  = 2;
-constexpr uint8_t BMI160_FIFO_WTM_INT_PIN2_MASK = 0x04;
+    constexpr uint8_t BMI160_FIFO_WTM_INT_PIN1_POS  = 6;
+    constexpr uint8_t BMI160_FIFO_WTM_INT_PIN1_MASK = 0x40;
+    constexpr uint8_t BMI160_FIFO_WTM_INT_PIN2_POS  = 2;
+    constexpr uint8_t BMI160_FIFO_WTM_INT_PIN2_MASK = 0x04;
 
-constexpr uint8_t BMI160_FIFO_G_LENGTH   = 6;
-constexpr uint8_t BMI160_FIFO_A_LENGTH   = 6;
-constexpr uint8_t BMI160_FIFO_M_LENGTH   = 8;
-constexpr uint8_t BMI160_FIFO_GA_LENGTH  = 12;
-constexpr uint8_t BMI160_FIFO_MA_LENGTH  = 14;
-constexpr uint8_t BMI160_FIFO_MG_LENGTH  = 14;
-constexpr uint8_t BMI160_FIFO_MGA_LENGTH = 20;
+    constexpr uint8_t BMI160_FIFO_G_LENGTH   = 6;
+    constexpr uint8_t BMI160_FIFO_A_LENGTH   = 6;
+    constexpr uint8_t BMI160_FIFO_M_LENGTH   = 8;
+    constexpr uint8_t BMI160_FIFO_GA_LENGTH  = 12;
+    constexpr uint8_t BMI160_FIFO_MA_LENGTH  = 14;
+    constexpr uint8_t BMI160_FIFO_MG_LENGTH  = 14;
+    constexpr uint8_t BMI160_FIFO_MGA_LENGTH = 20;
+
+    constexpr uint8_t BMI160_FIFO_TIME_ENABLE     = 0x02;
+    constexpr uint8_t BMI160_FIFO_TAG_INT2_ENABLE = 0x04;
+    constexpr uint8_t BMI160_FIFO_TAG_INT1_ENABLE = 0x08;
+    constexpr uint8_t BMI160_FIFO_HEAD_ENABLE     = 0x10;
+    constexpr uint8_t BMI160_FIFO_M_ENABLE        = 0x20;
+    constexpr uint8_t BMI160_FIFO_A_ENABLE        = 0x40;
+
+    constexpr uint8_t BMI160_FIFO_M_A_ENABLE      = 0x60;
+    constexpr uint8_t BMI160_FIFO_G_ENABLE        = 0x80;
+    constexpr uint8_t BMI160_FIFO_M_G_ENABLE      = 0xA0;
+    constexpr uint8_t BMI160_FIFO_G_A_ENABLE      = 0xC0;
+    constexpr uint8_t BMI160_FIFO_M_G_A_ENABLE    = 0xE0;
+
+    constexpr uint8_t BMI160_FIFO_DOWN_ADDR     = 0x45;
+    constexpr uint8_t BMI160_FIFO_CONFIG_0_ADDR = 0x46;
+    constexpr uint8_t BMI160_FIFO_CONFIG_1_ADDR = 0x47;
+
+    constexpr uint8_t BMI160_FIFO_BYTES_OVERREAD = 25;
+
+    constexpr uint8_t BMI160_FIFO_LENGTH_ADDR = 0x22;
+    constexpr uint8_t BMI160_FIFO_DATA_ADDR   = 0x24;
+
+    constexpr uint8_t BMI160_FIFO_TAG_INTR_MASK     = 0xFC;
+    constexpr uint8_t BMI160_FIFO_BYTE_COUNTER_MASK = 0x07;
+
+    constexpr uint8_t BMI160_FIFO_CONFIG_1_MASK = 0xFE;
 
 
-constexpr uint8_t BMI160_FIFO_TIME_ENABLE     = 0x02;
-constexpr uint8_t BMI160_FIFO_TAG_INT2_ENABLE = 0x04;
-constexpr uint8_t BMI160_FIFO_TAG_INT1_ENABLE = 0x08;
-constexpr uint8_t BMI160_FIFO_HEAD_ENABLE     = 0x10;
-constexpr uint8_t BMI160_FIFO_M_ENABLE        = 0x20;
-constexpr uint8_t BMI160_FIFO_A_ENABLE        = 0x40;
-
-constexpr uint8_t BMI160_FIFO_M_A_ENABLE      = 0x60;
-constexpr uint8_t BMI160_FIFO_G_ENABLE        = 0x80;
-constexpr uint8_t BMI160_FIFO_M_G_ENABLE      = 0xA0;
-constexpr uint8_t BMI160_FIFO_G_A_ENABLE      = 0xC0;
-constexpr uint8_t BMI160_FIFO_M_G_A_ENABLE    = 0xE0;
-
-constexpr uint8_t BMI160_FIFO_DOWN_ADDR     = 0x45;
-constexpr uint8_t BMI160_FIFO_CONFIG_0_ADDR = 0x46;
-constexpr uint8_t BMI160_FIFO_CONFIG_1_ADDR = 0x47;
-
-constexpr uint8_t BMI160_FIFO_GYRO          = 0x80;
-constexpr uint8_t BMI160_FIFO_ACCEL         = 0x40;
-constexpr uint8_t BMI160_FIFO_AUX           = 0x20;
-constexpr uint8_t BMI160_FIFO_TAG_INT1      = 0x08;
-constexpr uint8_t BMI160_FIFO_TAG_INT2      = 0x04;
-constexpr uint8_t BMI160_FIFO_TIME          = 0x02;
-constexpr uint8_t BMI160_FIFO_HEADER        = 0x10;
-constexpr uint8_t BMI160_FIFO_CONFIG_1_MASK = 0xFE;
-
-constexpr uint8_t BMI160_FIFO_BYTES_OVERREAD = 25;
-
-constexpr uint8_t BMI160_FIFO_LENGTH_ADDR = 0x22;
-constexpr uint8_t BMI160_FIFO_DATA_ADDR   = 0x24;
-
-constexpr uint8_t BMI160_FIFO_TAG_INTR_MASK     = 0xFC;
-constexpr uint8_t BMI160_FIFO_BYTE_COUNTER_MASK = 0x07;
-
+    namespace en {
+        constexpr uint8_t BMI160_FIFO_GYRO          = 0x80;
+        constexpr uint8_t BMI160_FIFO_ACCEL         = 0x40;
+        constexpr uint8_t BMI160_FIFO_AUX           = 0x20;
+        constexpr uint8_t BMI160_FIFO_TAG_INT1      = 0x08;
+        constexpr uint8_t BMI160_FIFO_TAG_INT2      = 0x04;
+        constexpr uint8_t BMI160_FIFO_TIME          = 0x02;
+        constexpr uint8_t BMI160_FIFO_HEADER        = 0x10;
+       
+}
 }
 
 namespace INTAdress{

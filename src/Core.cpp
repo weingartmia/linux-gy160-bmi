@@ -1,6 +1,6 @@
-#include "include/sensorAPI/Core.hpp"
-#include "include/sensorAPI/bufferDefinition.h"
-#include "include/sensorAPI/SettingDefinition.h"
+#include "./include/sensorAPI/Core.hpp"
+#include "./include/sensorAPI/bufferDefinition.h"
+#include "./include/sensorAPI/SettingDefinition.h"
 
 
 
@@ -12,13 +12,9 @@ _setting(setting)
 {
 
 };
-FIFOHandling::FIFOHandling():
-reg(Register::getInstance())
-{
 
-};
-
-SensorStrategy::SensorStrategy():
+SensorStrategy::SensorStrategy(DataReady*r):
+_reader(r),
 reg(Register::getInstance())
 {
 
@@ -43,6 +39,17 @@ BaseDescriptor(enableReg,enableMask,map1, map2,enablePos,read)
 {
 
 };
+
+FIFOHandling::FIFOHandling(FIFOWatermark * wm,FIFOFull * fl, bool isGyro):
+_watermark(wm),
+_full(fl),
+_isGyro(isGyro),
+reg(Register::getInstance())
+{
+
+};
+        
+ 
 
 
 
@@ -290,10 +297,9 @@ StatusType AccelStrategy::_setPower(){
     
 }
 
-StatusType AccelStrategy::init(Setting * setting, DataReady * reader){
+StatusType AccelStrategy::init(Setting * setting){
     _config =&setting->accelConfig;
-    _reader= reader;
-
+ 
     uint8_t data[2] ={0};
     StatusType rslt=_prepareBuffer(data,Accel::reg::BMI160_ACCEL_CONFIG_ADDR);
     if (rslt != BMI160_OK) return rslt;
@@ -345,9 +351,8 @@ StatusType GyroStrategy::_setPower(){ // write power mode for gyro
     return rslt;
 
 }
-StatusType GyroStrategy ::init(Setting * setting, DataReady * reader){
+StatusType GyroStrategy ::init(Setting * setting){
     _config= &setting->gyroConfig;
-    _reader = reader;
 
     uint8_t data[2] ={0};
     StatusType rslt=_prepareBuffer(data,Gyro::reg::BMI160_GYRO_CONFIG_ADDR);
@@ -1217,8 +1222,28 @@ StatusType StatusReader<T,S>::readEvent(){
 
 
 // ----------FIFO handling --------------
+StatusType FIFOHandling ::init(Setting * _settings){
+    _info= &_settings->fifo;
+    _setFIFOConfig(&_settings->enable,1);
 
-StatusType FIFOHandling::setFIFOConfig(FIFOEnable *set, uint8_t enable){
+
+
+}
+SensorData * FIFOHandling::read(){
+    if (_watermark->fired || _cachedData ==NULL) {
+        _getFIFOData();
+        readHeaderData(_isGyro);
+        return _cachedData;
+
+    }
+    else if(_full->fired){
+        _getFIFOData();
+    }
+
+    return _cachedData;
+}
+
+StatusType FIFOHandling::_setFIFOConfig(FIFOEnable *set, uint8_t enable){
     uint8_t config = ((set->accel)? fifo::en::BMI160_FIFO_ACCEL : 0) |
                         ((set->gyro)? fifo::en::BMI160_FIFO_GYRO : 0) |
                         ((set->header)? fifo::en::BMI160_FIFO_HEADER :0)|
@@ -1259,6 +1284,29 @@ StatusType FIFOHandling::setFIFOConfig(FIFOEnable *set, uint8_t enable){
 }
 
 
+bool FIFOHandling::_checkSkippedFrames(){
+    uint8_t i=_idx;
+    while (i< _info->length){
+        size_t pal;
+        FIFOHandling::FrameStatus rslt= _checkFrameValidity(i,pal);
+
+        switch(rslt){
+            case FIFOHandling::FrameStatus::Incomplete:
+                return false;
+            case FIFOHandling::FrameStatus::Invalid:
+                return false;  
+            case FIFOHandling::FrameStatus::OverRead:
+                return false;  
+            case FIFOHandling::FrameStatus::Ok:
+                return true;       
+            default:
+                break;
+        }
+        i +=pal+1;
+    }
+
+}
+
 
 StatusType FIFOHandling::_flush(){
     
@@ -1296,12 +1344,11 @@ StatusType FIFOHandling::_getByteCounter(uint16_t * bytes){
     return rslt;
 }
 
-StatusType FIFOHandling::getFIFOData(){
+StatusType FIFOHandling::_getFIFOData(){
    
     uint16_t bytes_to_read = 0;
     uint16_t user_fifo_len = 0;
-
-   
+  
     // reset_fifo_data_structure(dev);
 
         /* get current FIFO fill-level*/
@@ -1322,36 +1369,58 @@ StatusType FIFOHandling::getFIFOData(){
     }
 
             /* read only the filled bytes in the FIFO Buffer */
-    rslt = reg->BMIGetRegs(fifo::BMI160_FIFO_DATA_ADDR, _cachedData, _info->length);
+    rslt = reg->BMIGetRegs(fifo::BMI160_FIFO_DATA_ADDR, _cachedRaw, _info->length);
         
     return rslt;
 }
 
-void FIFOHandling::_unpackData(uint16_t  start, SensorData* out){
+void FIFOHandling::_unpackData(uint16_t  start){
     uint16_t data_lsb;
     uint16_t data_msb;
 
     /*  raw x data */
-    data_lsb = _cachedData[start++];
-    data_msb = _cachedData[start++];
-    out->x = static_cast<int16_t>((data_msb << 8) | data_lsb);
+    data_lsb = _cachedRaw[start++];
+    data_msb = _cachedRaw[start++];
+    _cachedData->x = static_cast<int16_t>((data_msb << 8) | data_lsb);
 
     /*  raw y data */
-    data_lsb = _cachedData[start++];
-    data_msb = _cachedData[start++];
-    out->y = static_cast<int16_t>((data_msb << 8) | data_lsb);
+    data_lsb = _cachedRaw[start++];
+    data_msb = _cachedRaw[start++];
+    _cachedData->y = static_cast<int16_t>((data_msb << 8) | data_lsb);
 
     /*  raw z data */
-    data_lsb = _cachedData[start++];
-    data_msb = _cachedData[start++];
-    out->z = static_cast<int16_t>((data_msb << 8) | data_lsb);
+    data_lsb = _cachedRaw[start++];
+    data_msb = _cachedRaw[start++];
+    _cachedData->z = static_cast<int16_t>((data_msb << 8) | data_lsb);
+}
+FIFOHandling::FrameStatus FIFOHandling::_checkFrameValidity(uint16_t i, size_t &payload){
+    if (_info->length < 1) return FrameStatus::Incomplete;
+
+    const uint8_t h = _cachedRaw[i] & fifo::BMI160_FIFO_TAG_INTR_MASK;  // remove the tag bits
+
+    if (h == 0x80) return FrameStatus::OverRead;  // read past the stored data
+
+    
+    if ((h & 0xC0) == 0x80) {   // regular data frame
+        if (h & 0x20) return FrameStatus::Invalid; // reserved bit set
+        payload = ((h & 0x04) ? 6 : 0) // accel
+                + ((h & 0x08) ? 6 : 0) // gyro
+                + ((h & 0x10) ? 8 : 0); // magnetometer
+    } else if (h == 0x40) payload = 1;  // skip
+    else if (h == 0x44) payload = 3;    // sensor time
+    else if (h == 0x48) payload = 1;       // input config
+    else return FrameStatus::Invalid;
+
+    if (_info->length < 1 + payload) return FrameStatus::Incomplete;
+
+  
+    return FrameStatus::Ok;
 }
 
-
-void FIFOHandling::_unpackFrame(uint16_t* index,uint16_t * sensorIndex, uint8_t len, uint8_t unpack, SensorData* out){
+void FIFOHandling::_unpackFrame(uint16_t* index,uint16_t * sensorIndex, uint8_t len, uint8_t unpack){
    if  (_checkFrameIndex(index,len)) return;
 
-    _unpackData(*index + unpack,&out[*sensorIndex]);
+    _unpackData(*index + unpack);
     *index=*index+len;
     sensorIndex++;
     
@@ -1363,7 +1432,7 @@ void FIFOHandling::_moveNextFrame(uint16_t * index, uint8_t len){
 
 void FIFOHandling::_unpackSkippedFrame(uint16_t * index){
     if (_checkFrameIndex(index,0)) return;
-    _info->skippedFrameCount =_cachedData[*index];
+    _info->skippedFrameCount =_cachedRaw[*index];
     index++; 
 }
 
@@ -1376,9 +1445,9 @@ void FIFOHandling::_unpackSensorTimeFrame(uint16_t* index){
     if ((*index + BMI160_SENSOR_TIME_LENGTH) > _info->length) {*index = _info->length; return;}
     
   
-    sensor_time_byte3 = _cachedData[(*index) + BMI160_SENSOR_TIME_MSB_BYTE] << 16;
-    sensor_time_byte2 = _cachedData[(*index) + BMI160_SENSOR_TIME_XLSB_BYTE] << 8;
-    sensor_time_byte1 = _cachedData[(*index)];
+    sensor_time_byte3 = _cachedRaw[(*index) + BMI160_SENSOR_TIME_MSB_BYTE] << 16;
+    sensor_time_byte2 = _cachedRaw[(*index) + BMI160_SENSOR_TIME_XLSB_BYTE] << 8;
+    sensor_time_byte1 = _cachedRaw[(*index)];
 
         /* Sensor time */
     _info->sensorTime = static_cast<uint32_t>(sensor_time_byte3 | sensor_time_byte2 | sensor_time_byte1);
@@ -1394,44 +1463,44 @@ bool FIFOHandling::_checkFrameIndex(uint16_t * index, uint16_t len){
     return false;
 }
 
-StatusType FIFOHandling::readHeaderData(SensorData * out, bool isGyro){
+StatusType FIFOHandling::readHeaderData( bool isGyro){
 
     uint16_t sensorIndex =0;
 
-    for (uint16_t i=_info->gyroByteStartIdx;i< _info->length;i++){
-        frames header = static_cast<frames>(_cachedData[i] & fifo::BMI160_FIFO_TAG_INTR_MASK);
+    for (uint16_t i=_idx;i< _info->length;i++){
+        frames header = static_cast<frames>(_cachedRaw[i] & fifo::BMI160_FIFO_TAG_INTR_MASK);
         switch (header){
             case frames::BMI160_FIFO_HEAD_A:
                 (!isGyro)?
-                _unpackFrame(&i,&sensorIndex,fifo::BMI160_FIFO_A_LENGTH,0, out):
+                _unpackFrame(&i,&sensorIndex,fifo::BMI160_FIFO_A_LENGTH,0):
                 _moveNextFrame(&i,fifo::BMI160_FIFO_A_LENGTH);
                 break;
             case frames::BMI160_FIFO_HEAD_M_A:
                 (!isGyro)?
-                _unpackFrame(&i,&sensorIndex,fifo::BMI160_FIFO_MA_LENGTH,fifo::BMI160_FIFO_M_LENGTH, out):
+                _unpackFrame(&i,&sensorIndex,fifo::BMI160_FIFO_MA_LENGTH,fifo::BMI160_FIFO_M_LENGTH):
                 _moveNextFrame(&i,fifo::BMI160_FIFO_MA_LENGTH);
                 break;
             case frames::BMI160_FIFO_HEAD_G_A:
                 (!isGyro)?
-                _unpackFrame(&i,&sensorIndex,fifo::BMI160_FIFO_GA_LENGTH,fifo::BMI160_FIFO_G_LENGTH, out):
-                _unpackFrame(&i,&sensorIndex,fifo::BMI160_FIFO_GA_LENGTH,0, out);
+                _unpackFrame(&i,&sensorIndex,fifo::BMI160_FIFO_GA_LENGTH,fifo::BMI160_FIFO_G_LENGTH):
+                _unpackFrame(&i,&sensorIndex,fifo::BMI160_FIFO_GA_LENGTH,0);
                 break;
             case frames::BMI160_FIFO_HEAD_M_G_A:
                 (!isGyro)?
-                _unpackFrame(&i,&sensorIndex,fifo::BMI160_FIFO_MGA_LENGTH,fifo::BMI160_FIFO_MG_LENGTH, out):
-                _unpackFrame(&i,&sensorIndex,fifo::BMI160_FIFO_MGA_LENGTH,fifo::BMI160_FIFO_M_LENGTH, out);
+                _unpackFrame(&i,&sensorIndex,fifo::BMI160_FIFO_MGA_LENGTH,fifo::BMI160_FIFO_MG_LENGTH):
+                _unpackFrame(&i,&sensorIndex,fifo::BMI160_FIFO_MGA_LENGTH,fifo::BMI160_FIFO_M_LENGTH);
                 break;
             case frames::BMI160_FIFO_HEAD_M:
                 _moveNextFrame(&i,fifo::BMI160_FIFO_M_LENGTH);
                 break;
             case frames::BMI160_FIFO_HEAD_G:
                 (isGyro)?
-                _unpackFrame(&i, &sensorIndex, fifo::BMI160_FIFO_G_LENGTH,0,out):
+                _unpackFrame(&i, &sensorIndex, fifo::BMI160_FIFO_G_LENGTH,0):
                 _moveNextFrame(&i,fifo::BMI160_FIFO_G_LENGTH);
                 break;
             case frames::BMI160_FIFO_HEAD_M_G:
                 (isGyro)?
-                _unpackFrame(&i,&sensorIndex,fifo::BMI160_FIFO_MG_LENGTH,fifo::BMI160_FIFO_M_LENGTH,out):
+                _unpackFrame(&i,&sensorIndex,fifo::BMI160_FIFO_MG_LENGTH,fifo::BMI160_FIFO_M_LENGTH):
                 _moveNextFrame(&i,fifo::BMI160_FIFO_MG_LENGTH);
                 break;
             case frames::BMI160_FIFO_HEAD_SENSOR_TIME:

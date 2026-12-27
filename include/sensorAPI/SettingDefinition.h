@@ -320,6 +320,10 @@ struct FIFOInfo{
     uint32_t sensorTime;
     /*! Value of Skipped frame counts */
     uint8_t skippedFrameCount;
+
+    Route fifoWatermark =Route::Int2;
+    Route FIFOFull =Route::Int2;
+
     
 };
 
@@ -330,6 +334,7 @@ struct Setting
     /*! Chip Id */
     uint8_t chipId; 
 
+     /*! System default routes */
     Route dataReadyRoute   = Route::Int1;
 
     /*! Device Id */
