@@ -1,9 +1,9 @@
 
 #include <iostream>
 
-#include "./include/sensorAPI/BMISensor.hpp"
-#include "./include/sensorAPI/SettingDefinition.h"
-#include "./include/sensorAPI/bufferDefinition.h"
+#include "sensorAPI/BMISensor.hpp"
+#include "sensorAPI/SettingDefinition.h"
+#include "sensorAPI/bufferDefinition.h"
 
 
 BMISensor::BMISensor(Setting setting): 

@@ -30,8 +30,11 @@ set(CMAKE_C_STANDARD 11)
 set(CMAKE_C_STANDARD_REQUIRED ON)
 set(CMAKE_C_EXTENSIONS OFF)
 
-target_include_directories(linux-gy160-bmi PRIVATE include)
+# Here, the target name is "bmi_sensor"
+add_executable(bmi_sensor src/Core.cpp src/BMISensor.cpp)
 
+# Use that exact same name here:
+target_include_directories(bmi_sensor PRIVATE include)
 
 # platform detectionExceptions
 if(WIN32)

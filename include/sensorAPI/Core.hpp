@@ -1,9 +1,13 @@
 #include <stdint.h>
 #include <stddef.h>
-#include "include/sensorAPI/SettingDefinition.h"
-#include "include/sensorAPI/bufferDefinition.h"
+
+
+#include "SettingDefinition.h"
+
 #include <functional>
 #include <algorithm> 
+#include <memory> 
+#include <variant>
 
 #include <map>
 
@@ -39,37 +43,7 @@ class Register{// singleton global helper for reading a writing
 
 
 };
- template<class T,class S>
-class StatusReader{ // reading register centralized system 
-    public:
-        StatusReader(){
-            reg(Register::getInstance())
-        };
-        void attach(Interrupt<T,S>* interrupt) {  _events.push_back(interrupt); updateStatusInt(interrupt);} // attaching observers
-    
-        StatusType readEvent();
-    
-    private:
-        void updateStatusInt(Interrupt<T,S>* interrupt) {
-            read::info s = e->getDes().read;
-           
-            _statusInt[s.main.byte] =true;
-            _statusInt[s.byteDetails] = true;
-            
-        };
-        void _notify(Interrupt<T,S> * event, fifoRead data) {event->update(data);}; // subject related notify from concrete observer
-        StatusType _readInterruptState(fifoRead &data);
-        Register* reg;
-        std::vector<Interrupt<T,S>*> _events; // cached  observers 
-        std::map<read::status, bool> _statusInt = {
-            read::BMI160_INT_STATUS_0 = false;
-            read::BMI160_INT_STATUS_1 = false;
-            read::BMI160_INT_STATUS_2 = false;
-            read::BMI160_INT_STATUS_3 = false;
-        };
 
-
-};
 
 
 class RegWriter { // helper for writing series 
@@ -147,8 +121,30 @@ class INTPinConfiguration{ // class for configuring pins
 
 };
 
+// **** common descriptors****
+class BaseDescriptor{ // Product returned by system interrupt and abstract factory
+    public:
+        BaseDescriptor(uint8_t enableReg, uint8_t enableMask, RegBit map1, RegBit map2,uint8_t enablePos, read::info read);
+        uint8_t enableReg;
+        uint8_t enableMask;
+        RegBit map1;
+        RegBit map2;
+        read::info read;
+
+        uint8_t enablePos;
+
+};
+class PositionDescriptor : public BaseDescriptor{
+    public:
+        PositionDescriptor(uint8_t enableReg, uint8_t enableMask, RegBit map1, RegBit map2,uint8_t enablePos,read::info read, uint8_t source, uint8_t sourcePos);
+        uint8_t source;
+        uint8_t sourcePos;
+        
+};
+
+
+
 // --------Classes for creating structure of interrupts ---------
-class BaseDescriptor;
 
 template <class instance>
 class AbstractInterruptFactory{ // abstract factory 
@@ -159,7 +155,7 @@ class AbstractInterruptFactory{ // abstract factory
         virtual uint8_t _maskOperator(BaseDescriptor* des){return ((1 << des->enablePos) & des->enableMask);}
        
 
-        static instance * getInstance() { static instance inst; return inst; };
+        static instance * getInstance() { static instance inst; return &inst; };
         
 
         StatusType mapFeatureInterrupt(BaseDescriptor* m, Route route);
@@ -194,180 +190,20 @@ class PositionInterruptFactory : public AbstractInterruptFactory<PositionInterru
 
 };
 
-template<class Event>
-class InterruptCreator{ // factory method creator
-    public:
-        
-        Event* make(Route route);
-       
-       
-    protected:
-        virtual StatusType configureInt(Route route) =0;
-       
-        virtual void  writeReg() {}; // optional template method
-
-        template<class Factory>
-        StatusType _standartConfig(BaseDescriptor * des, Route route, Factory* factory ){
-            StatusType rslt =factory->enableEvent(des);
-            if (rslt != BMI160_OK) return rslt;
-                rslt = _pins.setIntSignal(route);
-            if (rslt != BMI160_OK) return rslt;
-            rslt = factory->mapFeatureInterrupt(des,route);
-        }
-
-
-        INTPinConfiguration  _pins;
-        RegWriter * _writer;
-        StatusReader _reader;
-        IntSettingHandler _handler;
-
-        Event * _prototype;
-
-     
-};
-
-class DataReadyCreator: public InterruptCreator<DataReady>{
-    public:
-        StatusType configureInt(Route route) override;
-
-        DataReady *_prototype;
-     
-
-};
-
-class NoMotionCreator: public InterruptCreator<NoMotion>{
-    public:
-        StatusType configureInt(Route route) override;
-       
-        void  writeReg() override;
-
-};
-
-class SigMotionCreator : public InterruptCreator<SigMotion>{
-    public:
-        StatusType configureInt(Route route) override;
-   
-        void writeReg() override;
-
-};
-
-class AnyMotionCreator : public InterruptCreator<AnyMotion>{
-    public:
-        StatusType configureInt(Route route) override;
-  
-        void writeReg() override;
-
-};
-
-class StepDetectCreator: public InterruptCreator<StepDetect>{
-    public:
-       StatusType configureInt(Route route) override;
-        void writeReg() override;
-        
-};
-
-class TapCreator : public InterruptCreator<Tap>{
-    public:
-       StatusType configureInt(Route route) override;
-        void writeReg() override;
-    
-};
-
-class OrientCreator : public InterruptCreator<Orient>{
-    public:
-        StatusType configureInt(Route route) override; 
-        void writeReg() override;
-        
-};
-
-class FlatCreator : public InterruptCreator<Flat>{
-    public:
-        StatusType configureInt(Route route) override;
-
-        void writeReg() override;
- 
-};
-
-class LowGCreator: public InterruptCreator<LowG>{
-    public:
-        StatusType configureInt(Route route) override;
-     
-        void writeReg() override;
-
-};
-
-class HighGCreator : public InterruptCreator<HighG>{
-   public:
-        StatusType configureInt(Route route) override;
-    
-        void writeReg() override;
-
-};
-
-class FIFOFullCreator : public InterruptCreator<FIFOFull>{
-    public:
-        StatusType configureInt(Route route) override;
-   
-
-};
-
-class FIFOWatermarkCreator : public InterruptCreator<FIFOWatermark>{
-    public:
-        StatusType configureInt(Route route) override;
-    
-    private:
-        StatusType _setConfigWM(uint8_t data);
-
-};
-// ------Structure of interrupts-------
-
-// **** common descriptors****
-class BaseDescriptor{ // Product returned by system interrupt and abstract factory
-    public:
-        BaseDescriptor(uint8_t enableReg, uint8_t enableMask, RegBit map1, RegBit map2,uint8_t enablePos, read::info read);
-        uint8_t enableReg;
-        uint8_t enableMask;
-        RegBit map1;
-        RegBit map2;
-        read::info read;
-
-        uint8_t enablePos;
-
-};
-class PositionDescriptor : public BaseDescriptor{
-    public:
-        PositionDescriptor(uint8_t enableReg, uint8_t enableMask, RegBit map1, RegBit map2,uint8_t enablePos,read::info read, uint8_t source, uint8_t sourcePos);
-        uint8_t source;
-        uint8_t sourcePos;
-        
-};
-
-
-//**** Output adress information  ****
-
-class InterruptOutputDes {
-    public:
-        InterruptOutputDes(read::StatusBit fired, std::vector<uint8_t> info);
-        read::StatusBit fired;
-   
-        std::vector<uint8_t> info;
-        bool hasInfo;
-};
-
-
 // *** Interrupt products ***
 template < typename des, typename setting>
 class Interrupt{ // abstract class for all interrputs returned by abstract factory
     public:
-        Interrupt(){
-            reg(Register::getInstance())
+        Interrupt():reg(Register::getInstance())
+        {
+            
         };
      
         read::status * getStatus();
         h::IntInfo * getPinInfo() { return &_intPinInfo;};
         setting * getSetting(){ return &currentEvent;};
 
-        des * getDes(){ if (_des == nullptr) describe(); return _des};
+        des * getDes(){ if (_des == nullptr) describe(); return _des;};
     
         virtual void update(fifoRead data) {
             fired= data.data[_des->read.main.byte] & _des->read.main.mask;
@@ -518,6 +354,188 @@ class GetDataAbstraction{
     protected:
         SensorData *_cachedData;
 };
+
+
+
+class StatusReader{ // reading register centralized system 
+    public:
+        StatusReader(): reg(Register::getInstance())
+        {
+            
+        };
+        template <class i>
+        void attach(i* interrupt) {  _events.push_back(interrupt); updateStatusInt(interrupt);} // attaching observers
+    
+        StatusType readEvent();
+    
+    private:
+       
+        void updateStatusInt(read::info s) {
+         
+            _statusInt[s.main.byte] =true;
+            _statusInt[s.detailsByte] = true;
+            
+        };
+        template <class i>
+        void _notify(i * event, fifoRead data) {event->update(data);}; // subject related notify from concrete observer
+        StatusType _readInterruptState(fifoRead &data);
+        Register* reg;
+
+        using observerVariant = std::variant<
+            DataReady,
+            NoMotion,
+            AnyMotion,
+            SigMotion,
+            AnyMotion,
+            Orient,
+            Flat,
+            Tap,
+            StepDetect,
+            LowG,
+            HighG,
+            FIFOFull,
+            FIFOWatermark>;
+      
+        std::vector<std::unique_ptr<observerVariant>> _events; // cached  observers 
+        std::map<read::status, bool> _statusInt = {
+            {read::BMI160_INT_STATUS_0, false},
+            {read::BMI160_INT_STATUS_1, false},
+            {read::BMI160_INT_STATUS_2,false},
+            {read::BMI160_INT_STATUS_3, false}
+        };
+
+
+};
+
+
+template<class Event>
+class InterruptCreator{ // factory method creator
+    public:
+        
+        Event* make(Route route);
+       
+       
+    protected:
+        virtual StatusType configureInt(Route route) =0;
+       
+        virtual void  writeReg() {}; // optional template method
+
+        template<class Factory>
+        StatusType _standartConfig(BaseDescriptor * des, Route route, Factory* factory ){
+            StatusType rslt =factory->enableEvent(des);
+            if (rslt != BMI160_OK) return rslt;
+                rslt = _pins.setIntSignal(route);
+            if (rslt != BMI160_OK) return rslt;
+            return factory->mapFeatureInterrupt(des,route);
+        }
+
+
+        INTPinConfiguration  _pins;
+        RegWriter * _writer;
+        
+        StatusReader _reader;
+        IntSettingHandler _handler;
+
+        Event * _prototype;
+
+     
+};
+
+class DataReadyCreator: public InterruptCreator<DataReady>{
+    public:
+        StatusType configureInt(Route route) override;
+
+  
+     
+
+};
+
+class NoMotionCreator: public InterruptCreator<NoMotion>{
+    public:
+        StatusType configureInt(Route route) override;
+       
+        void  writeReg() override;
+
+};
+
+class SigMotionCreator : public InterruptCreator<SigMotion>{
+    public:
+        StatusType configureInt(Route route) override;
+   
+        void writeReg() override;
+
+};
+
+class AnyMotionCreator : public InterruptCreator<AnyMotion>{
+    public:
+        StatusType configureInt(Route route) override;
+  
+        void writeReg() override;
+
+};
+
+class StepDetectCreator: public InterruptCreator<StepDetect>{
+    public:
+       StatusType configureInt(Route route) override;
+        void writeReg() override;
+        
+};
+
+class TapCreator : public InterruptCreator<Tap>{
+    public:
+       StatusType configureInt(Route route) override;
+        void writeReg() override;
+    
+};
+
+class OrientCreator : public InterruptCreator<Orient>{
+    public:
+        StatusType configureInt(Route route) override; 
+        void writeReg() override;
+        
+};
+
+class FlatCreator : public InterruptCreator<Flat>{
+    public:
+        StatusType configureInt(Route route) override;
+
+        void writeReg() override;
+ 
+};
+
+class LowGCreator: public InterruptCreator<LowG>{
+    public:
+        StatusType configureInt(Route route) override;
+     
+        void writeReg() override;
+
+};
+
+class HighGCreator : public InterruptCreator<HighG>{
+   public:
+        StatusType configureInt(Route route) override;
+    
+        void writeReg() override;
+
+};
+
+class FIFOFullCreator : public InterruptCreator<FIFOFull>{
+    public:
+        StatusType configureInt(Route route) override;
+   
+
+};
+
+class FIFOWatermarkCreator : public InterruptCreator<FIFOWatermark>{
+    public:
+        StatusType configureInt(Route route) override;
+    
+    private:
+        StatusType _setConfigWM(uint8_t data);
+
+};
+
+
 
 
 

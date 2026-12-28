@@ -1,6 +1,18 @@
 [
 {
   "directory": "/home/mi/Workspace/linux-gy160-bmi/build",
+  "command": "/usr/bin/g++  -I/home/mi/Workspace/linux-gy160-bmi/include -isystem /usr/include/c++/14 -isystem /usr/include/x86_64-linux-gnu/c++/14 -isystem /usr/include/c++/14/backward -isystem /usr/lib/gcc/x86_64-linux-gnu/14/include -isystem /usr/local/include -isystem /usr/include/x86_64-linux-gnu -isystem /usr/include -g -std=c++17 -o CMakeFiles/bmi_sensor.dir/src/Core.cpp.o -c /home/mi/Workspace/linux-gy160-bmi/src/Core.cpp",
+  "file": "/home/mi/Workspace/linux-gy160-bmi/src/Core.cpp",
+  "output": "CMakeFiles/bmi_sensor.dir/src/Core.cpp.o"
+},
+{
+  "directory": "/home/mi/Workspace/linux-gy160-bmi/build",
+  "command": "/usr/bin/g++  -I/home/mi/Workspace/linux-gy160-bmi/include -isystem /usr/include/c++/14 -isystem /usr/include/x86_64-linux-gnu/c++/14 -isystem /usr/include/c++/14/backward -isystem /usr/lib/gcc/x86_64-linux-gnu/14/include -isystem /usr/local/include -isystem /usr/include/x86_64-linux-gnu -isystem /usr/include -g -std=c++17 -o CMakeFiles/bmi_sensor.dir/src/BMISensor.cpp.o -c /home/mi/Workspace/linux-gy160-bmi/src/BMISensor.cpp",
+  "file": "/home/mi/Workspace/linux-gy160-bmi/src/BMISensor.cpp",
+  "output": "CMakeFiles/bmi_sensor.dir/src/BMISensor.cpp.o"
+},
+{
+  "directory": "/home/mi/Workspace/linux-gy160-bmi/build",
   "command": "/usr/bin/g++ -DDEBUG=1 -DPROJECT_VERSION=\\\"0.1.0\\\" -DPROJECT_VERSION_MAJOR=0 -DPROJECT_VERSION_MINOR=1 -DPROJECT_VERSION_PATCH=0 -DSENSORAPI_VERSION=\\\"0.1.0\\\" -DSENSORAPI_VERSION_MAJOR=0 -DSENSORAPI_VERSION_MINOR=1 -DSENSORAPI_VERSION_PATCH=0 -DsensorAPI_EXPORTS -I/home/mi/Workspace/linux-gy160-bmi/include -isystem /usr/include/c++/14 -isystem /usr/include/x86_64-linux-gnu/c++/14 -isystem /usr/include/c++/14/backward -isystem /usr/lib/gcc/x86_64-linux-gnu/14/include -isystem /usr/local/include -isystem /usr/include/x86_64-linux-gnu -isystem /usr/include -g -std=c++17 -fPIC -Og -Wall -Wextra -g -fdiagnostics-color=always -o CMakeFiles/sensorAPI.dir/src/BMISensor.cpp.o -c /home/mi/Workspace/linux-gy160-bmi/src/BMISensor.cpp",
   "file": "/home/mi/Workspace/linux-gy160-bmi/src/BMISensor.cpp",
   "output": "CMakeFiles/sensorAPI.dir/src/BMISensor.cpp.o"

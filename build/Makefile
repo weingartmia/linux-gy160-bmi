@@ -182,6 +182,19 @@ depend:
 .PHONY : depend
 
 #=============================================================================
+# Target rules for targets named bmi_sensor
+
+# Build rule for target.
+bmi_sensor: cmake_check_build_system
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/Makefile2 bmi_sensor
+.PHONY : bmi_sensor
+
+# fast build rule for target.
+bmi_sensor/fast:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/bmi_sensor.dir/build.make CMakeFiles/bmi_sensor.dir/build
+.PHONY : bmi_sensor/fast
+
+#=============================================================================
 # Target rules for targets named sensorAPI
 
 # Build rule for target.
@@ -199,6 +212,7 @@ src/BMISensor.o: src/BMISensor.cpp.o
 
 # target to build an object file
 src/BMISensor.cpp.o:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/bmi_sensor.dir/build.make CMakeFiles/bmi_sensor.dir/src/BMISensor.cpp.o
 	$(MAKE) $(MAKESILENT) -f CMakeFiles/sensorAPI.dir/build.make CMakeFiles/sensorAPI.dir/src/BMISensor.cpp.o
 .PHONY : src/BMISensor.cpp.o
 
@@ -207,6 +221,7 @@ src/BMISensor.i: src/BMISensor.cpp.i
 
 # target to preprocess a source file
 src/BMISensor.cpp.i:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/bmi_sensor.dir/build.make CMakeFiles/bmi_sensor.dir/src/BMISensor.cpp.i
 	$(MAKE) $(MAKESILENT) -f CMakeFiles/sensorAPI.dir/build.make CMakeFiles/sensorAPI.dir/src/BMISensor.cpp.i
 .PHONY : src/BMISensor.cpp.i
 
@@ -215,6 +230,7 @@ src/BMISensor.s: src/BMISensor.cpp.s
 
 # target to generate assembly for a file
 src/BMISensor.cpp.s:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/bmi_sensor.dir/build.make CMakeFiles/bmi_sensor.dir/src/BMISensor.cpp.s
 	$(MAKE) $(MAKESILENT) -f CMakeFiles/sensorAPI.dir/build.make CMakeFiles/sensorAPI.dir/src/BMISensor.cpp.s
 .PHONY : src/BMISensor.cpp.s
 
@@ -223,6 +239,7 @@ src/Core.o: src/Core.cpp.o
 
 # target to build an object file
 src/Core.cpp.o:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/bmi_sensor.dir/build.make CMakeFiles/bmi_sensor.dir/src/Core.cpp.o
 	$(MAKE) $(MAKESILENT) -f CMakeFiles/sensorAPI.dir/build.make CMakeFiles/sensorAPI.dir/src/Core.cpp.o
 .PHONY : src/Core.cpp.o
 
@@ -231,6 +248,7 @@ src/Core.i: src/Core.cpp.i
 
 # target to preprocess a source file
 src/Core.cpp.i:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/bmi_sensor.dir/build.make CMakeFiles/bmi_sensor.dir/src/Core.cpp.i
 	$(MAKE) $(MAKESILENT) -f CMakeFiles/sensorAPI.dir/build.make CMakeFiles/sensorAPI.dir/src/Core.cpp.i
 .PHONY : src/Core.cpp.i
 
@@ -239,6 +257,7 @@ src/Core.s: src/Core.cpp.s
 
 # target to generate assembly for a file
 src/Core.cpp.s:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/bmi_sensor.dir/build.make CMakeFiles/bmi_sensor.dir/src/Core.cpp.s
 	$(MAKE) $(MAKESILENT) -f CMakeFiles/sensorAPI.dir/build.make CMakeFiles/sensorAPI.dir/src/Core.cpp.s
 .PHONY : src/Core.cpp.s
 
@@ -304,6 +323,7 @@ help:
 	@echo "... package"
 	@echo "... package_source"
 	@echo "... rebuild_cache"
+	@echo "... bmi_sensor"
 	@echo "... sensorAPI"
 	@echo "... src/BMISensor.o"
 	@echo "... src/BMISensor.i"

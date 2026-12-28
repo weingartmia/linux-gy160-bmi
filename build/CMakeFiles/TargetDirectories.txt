@@ -1,3 +1,4 @@
+/home/mi/Workspace/linux-gy160-bmi/build/CMakeFiles/bmi_sensor.dir
 /home/mi/Workspace/linux-gy160-bmi/build/CMakeFiles/sensorAPI.dir
 /home/mi/Workspace/linux-gy160-bmi/build/CMakeFiles/package.dir
 /home/mi/Workspace/linux-gy160-bmi/build/CMakeFiles/package_source.dir

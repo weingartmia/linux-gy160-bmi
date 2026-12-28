@@ -998,9 +998,9 @@ namespace INTAdress{
 
             
             constexpr uint8_t MOTIONS_AXES_MASK =
-            BMI160_NO_MOTION_X_INT_EN_MASK |
-            BMI160_NO_MOTION_Y_INT_EN_MASK |
-            BMI160_NO_MOTION_Z_INT_EN_MASK; 
+            BMI160_X_INT_EN_MASK |
+            BMI160_Y_INT_EN_MASK |
+            BMI160_Z_INT_EN_MASK; 
 
 
         }
@@ -1075,10 +1075,10 @@ namespace INTAdress{
 
     struct PinMasks { uint8_t out_en, mode, type, edge; };
 
-    constexpr PinMasks kInt1{BMI160_INT1_OUTPUT_EN_MASK, BMI160_INT1_OUTPUT_MODE_MASK,
-                         BMI160_INT1_OUTPUT_TYPE_MASK, BMI160_INT1_EDGE_CTRL_MASK};
-    constexpr PinMasks kInt2{BMI160_INT2_OUTPUT_EN_MASK, BMI160_INT2_OUTPUT_MODE_MASK,
-                         BMI160_INT2_OUTPUT_TYPE_MASK, BMI160_INT2_EDGE_CTRL_MASK};
+    constexpr PinMasks kInt1{INTAdress::outCtrl::BMI160_INT1_OUTPUT_EN_MASK, INTAdress::outCtrl::BMI160_INT1_OUTPUT_MODE_MASK,
+                         INTAdress::outCtrl::BMI160_INT1_OUTPUT_TYPE_MASK, INTAdress::outCtrl::BMI160_INT1_EDGE_CTRL_MASK};
+    constexpr PinMasks kInt2{INTAdress::outCtrl::BMI160_INT2_OUTPUT_EN_MASK, INTAdress::outCtrl::BMI160_INT2_OUTPUT_MODE_MASK,
+                         INTAdress::outCtrl::BMI160_INT2_OUTPUT_TYPE_MASK, INTAdress::outCtrl::BMI160_INT2_EDGE_CTRL_MASK};
 
  
 
@@ -1086,7 +1086,7 @@ namespace INTAdress{
 }
 
 namespace helper{
-    constexpr auto apply = [&](uint8_t r, uint8_t mask, bool on, uint8_t d[3]) {
+    constexpr auto apply = [](uint8_t r, uint8_t mask, bool on, uint8_t d[3]) {
         uint8_t& b = d[r -INTAdress::interruptAdress::BMI160_INT_MAP_0_ADDR];
         b = on ? (b | mask) : (b & ~mask);
     };

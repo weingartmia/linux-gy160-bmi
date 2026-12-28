@@ -1,5 +1,6 @@
 #ifndef BMI160_DEFS_H_
 #define BMI160_DEFS_H_
+
 #include "bufferDefinition.h"
 
 #ifdef __KERNEL__
@@ -8,10 +9,7 @@
 
 #else
 #include <stdint.h>
-#include <stddef.h>
-#include <array>
-#include <variant>
-#include <concepts>
+
 
 #endif
 
@@ -150,21 +148,17 @@ namespace event { // settings for each specific interrupt event
         StepModes mode = StepModes::Normal;
         uint16_t stepMinBuf = 3;
     };
+    struct StepPreset { uint8_t conf0, conf1; };
 
-
-
-    // only one valid interrupt at a time
-    using InterruptEvent = std::variant<DataReady, AnyMotion, SigMotion, NoMotion, Tap, Orientation, Flat, LowG, HighG, StepDetect>;
-
-    
+ 
 }
 
 namespace read{
     enum status : uint8_t{
-        BMI160_INT_STATUS_0 = 1, // Fired flag byte for step detector, sig motion, any motion, pmu trigger, double tap, single tap, oriantation flat
-        BMI160_INT_STATUS_1 = 2,// Fired flag byte for no motion, fifo watermark, fifo full, data ready, low g, high g
-        BMI160_INT_STATUS_2 = 4,// details of the event
-        BMI160_INT_STATUS_3 = 8
+        BMI160_INT_STATUS_0 = 0, // Fired flag byte for step detector, sig motion, any motion, pmu trigger, double tap, single tap, oriantation flat
+        BMI160_INT_STATUS_1 = 1,// Fired flag byte for no motion, fifo watermark, fifo full, data ready, low g, high g
+        BMI160_INT_STATUS_2 = 2,// details of the event
+        BMI160_INT_STATUS_3 = 3
     };
 
     struct infoStatus{
@@ -173,46 +167,47 @@ namespace read{
     };
 
  
-    struct StatusBit {uint8_t byte; uint8_t mask; };
-    struct info { StatusBit main; uint8_t detailsByte; };
+    struct StatusBit {status byte; uint8_t mask; };
+    struct info { StatusBit main; status detailsByte; };
 // INT_STATUS_0 (data[0])
-    constexpr StatusBit ST_STEP      {0, 0x01};
-    constexpr StatusBit ST_SIG_MOT   {0, 0x02};
-    constexpr StatusBit ST_ANY_MOT   {0, 0x04};
-    constexpr StatusBit ST_DTAP      {0, 0x10};
-    constexpr StatusBit ST_STAP      {0, 0x20};
-    constexpr StatusBit ST_ORIENT    {0, 0x40};
-    constexpr StatusBit ST_FLAT      {0, 0x80};
+    constexpr StatusBit ST_STEP      {BMI160_INT_STATUS_0, 0x01};
+    constexpr StatusBit ST_SIG_MOT   {BMI160_INT_STATUS_0, 0x02};
+    constexpr StatusBit ST_ANY_MOT   {BMI160_INT_STATUS_0, 0x04};
+    constexpr StatusBit ST_DTAP      {BMI160_INT_STATUS_0, 0x10};
+    constexpr StatusBit ST_STAP      {BMI160_INT_STATUS_0, 0x20};
+    constexpr StatusBit ST_ORIENT    {BMI160_INT_STATUS_0, 0x40};
+    constexpr StatusBit ST_FLAT      {BMI160_INT_STATUS_0, 0x80};
 
 // INT_STATUS_1 (data[1])
-    constexpr StatusBit ST_HIGH_G    {1, 0x04};
-    constexpr StatusBit ST_LOW_G     {1, 0x08};
-    constexpr StatusBit ST_DRDY      {1, 0x10};
-    constexpr StatusBit ST_FIFO_FULL {1, 0x20};
-    constexpr StatusBit ST_FIFO_WM   {1, 0x40};
-    constexpr StatusBit ST_NO_MOTION {1, 0x80};
+    constexpr StatusBit ST_HIGH_G    {BMI160_INT_STATUS_1, 0x04};
+    constexpr StatusBit ST_LOW_G     {BMI160_INT_STATUS_1, 0x08};
+    constexpr StatusBit ST_DRDY      {BMI160_INT_STATUS_1, 0x10};
+    constexpr StatusBit ST_FIFO_FULL {BMI160_INT_STATUS_1, 0x20};
+    constexpr StatusBit ST_FIFO_WM   {BMI160_INT_STATUS_1, 0x40};
+    constexpr StatusBit ST_NO_MOTION {BMI160_INT_STATUS_1, 0x80};
 
 // INT_STATUS_2 (data[2])
-    constexpr StatusBit ST_ANYM_FIRST_X {2, 0x01};
-    constexpr StatusBit ST_ANYM_FIRST_Y {2, 0x02};
-    constexpr StatusBit ST_ANYM_FIRST_Z {2, 0x04};
-    constexpr StatusBit ST_ANYM_SIGN    {2, 0x08};   // 1 = negative
-    constexpr StatusBit ST_TAP_FIRST_X  {2, 0x10};
-    constexpr StatusBit ST_TAP_FIRST_Y  {2, 0x20};
-    constexpr StatusBit ST_TAP_FIRST_Z  {2, 0x40};
-    constexpr StatusBit ST_TAP_SIGN     {2, 0x80};   // 1 = negative
+    constexpr StatusBit ST_ANYM_FIRST_X {BMI160_INT_STATUS_2, 0x01};
+    constexpr StatusBit ST_ANYM_FIRST_Y {BMI160_INT_STATUS_2, 0x02};
+    constexpr StatusBit ST_ANYM_FIRST_Z {BMI160_INT_STATUS_2, 0x04};
+    constexpr StatusBit ST_ANYM_SIGN    {BMI160_INT_STATUS_2, 0x08};   // 1 = negative
+    constexpr StatusBit ST_TAP_FIRST_X  {BMI160_INT_STATUS_2, 0x10};
+    constexpr StatusBit ST_TAP_FIRST_Y  {BMI160_INT_STATUS_2, 0x20};
+    constexpr StatusBit ST_TAP_FIRST_Z  {BMI160_INT_STATUS_2, 0x40};
+    constexpr StatusBit ST_TAP_SIGN     {BMI160_INT_STATUS_2, 0x80};   // 1 = negative
 
     // INT_STATUS_3 (data[3])
-    constexpr StatusBit ST_HIGH_FIRST_X {3, 0x01};
-    constexpr StatusBit ST_HIGH_FIRST_Y {3, 0x02};
-    constexpr StatusBit ST_HIGH_FIRST_Z {3, 0x04};
-    constexpr StatusBit ST_HIGH_SIGN    {3, 0x08};   // 1 = negative
-    constexpr StatusBit ST_ORIENT_XY    {3, 0x30};   // 2 bits
-    constexpr StatusBit ST_ORIENT_Z     {3, 0x40};   // 1 = facing down
-    constexpr StatusBit ST_FLAT_NOW     {3, 0x80};   // 1 = currently flat
+    constexpr StatusBit ST_HIGH_FIRST_X {BMI160_INT_STATUS_3, 0x01};
+    constexpr StatusBit ST_HIGH_FIRST_Y {BMI160_INT_STATUS_3, 0x02};
+    constexpr StatusBit ST_HIGH_FIRST_Z {BMI160_INT_STATUS_3, 0x04};
+    constexpr StatusBit ST_HIGH_SIGN    {BMI160_INT_STATUS_3, 0x08};   // 1 = negative
+    constexpr StatusBit ST_ORIENT_XY    {BMI160_INT_STATUS_3, 0x30};   // 2 bits
+    constexpr StatusBit ST_ORIENT_Z     {BMI160_INT_STATUS_3, 0x40};   // 1 = facing down
+    constexpr StatusBit ST_FLAT_NOW     {BMI160_INT_STATUS_3, 0x80};   // 1 = currently flat
 
  
 }
+enum class Route { None, Int1, Int2, Both };
 
 namespace h{
 
@@ -227,14 +222,6 @@ namespace h{
     enum class Type {
         rare,
         standart
-    };
-
-    struct IntInfo{
-        Route route;
-        Events specificEvent;
-        Type type;
-
-
     };
 
     enum class Events{
@@ -253,12 +240,21 @@ namespace h{
     };
 
 
+    struct IntInfo{
+        Route route;
+        Events specificEvent;
+        Type type;
+
+
+    };
+
+
+
 
 }
 
 
 
-enum class Route { None, Int1, Int2, Both };
 
 struct INTPinConfig{
 
@@ -279,6 +275,7 @@ struct fifoRead {
     uint8_t data[4];
 
 };
+
 
 enum class frames : uint8_t{
     BMI160_FIFO_HEAD_SKIP_FRAME   = 0x40,
