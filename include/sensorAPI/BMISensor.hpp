@@ -33,7 +33,7 @@ class BMISensor{
         HighG * enableHighGEvent(Route route);
     private:
 
-        Bus* bus;
+      
         // ***** System events makers*****
         DataReady * _makeDataReadyEvent(Route route);
         FIFOWatermark* _makeWatermark();

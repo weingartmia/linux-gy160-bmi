@@ -243,3 +243,29 @@ set(CPACK_PACKAGING_INSTALL_PREFIX "${CMAKE_INSTALL_PREFIX}")
 # Override install prefix for packaging
 set(CPACK_INSTALL_PREFIX )
 include(CPack)
+
+if(EXISTS "${CMAKE_SOURCE_DIR}/.venv/bin/python3")
+    set(Python3_EXECUTABLE "${CMAKE_SOURCE_DIR}/.venv/bin/python3")
+endif()
+
+
+set(Python3_FIND_VIRTUALENV ONLY)
+set(Python3_FIND_STRATEGY LOCATION)
+find_package(Python3 COMPONENTS Interpreter Development REQUIRED)
+
+# Ask Python where pybind11's CMake config files live
+execute_process(
+    COMMAND "${Python3_EXECUTABLE}" -m pybind11 --cmakedir
+    OUTPUT_VARIABLE pybind11_DIR
+    ERROR_VARIABLE pybind11_ERR
+    OUTPUT_STRIP_TRAILING_WHITESPACE
+    RESULT_VARIABLE pybind11_RESULT
+)
+
+if(NOT pybind11_RESULT EQUAL 0)
+    message(FATAL_ERROR "pybind11 not found in ${Python3_EXECUTABLE}, failed: ${pybind11_RESULT} with error: ${pybind11_ERR}")
+endif()
+
+# Now find_package will succeed automatically
+find_package(pybind11 REQUIRED)
+pybind11_add_module(my_module src/bindings.cpp)

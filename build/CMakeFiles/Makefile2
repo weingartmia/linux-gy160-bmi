@@ -65,11 +65,13 @@ CMAKE_BINARY_DIR = /home/mi/Workspace/linux-gy160-bmi/build
 # The main recursive "all" target.
 all: CMakeFiles/bmi_sensor.dir/all
 all: CMakeFiles/sensorAPI.dir/all
+all: CMakeFiles/my_module.dir/all
 .PHONY : all
 
 # The main recursive "codegen" target.
 codegen: CMakeFiles/bmi_sensor.dir/codegen
 codegen: CMakeFiles/sensorAPI.dir/codegen
+codegen: CMakeFiles/my_module.dir/codegen
 .PHONY : codegen
 
 # The main recursive "preinstall" target.
@@ -79,6 +81,7 @@ preinstall:
 # The main recursive "clean" target.
 clean: CMakeFiles/bmi_sensor.dir/clean
 clean: CMakeFiles/sensorAPI.dir/clean
+clean: CMakeFiles/my_module.dir/clean
 .PHONY : clean
 
 #=============================================================================
@@ -120,12 +123,12 @@ CMakeFiles/bmi_sensor.dir/clean:
 CMakeFiles/sensorAPI.dir/all:
 	$(MAKE) $(MAKESILENT) -f CMakeFiles/sensorAPI.dir/build.make CMakeFiles/sensorAPI.dir/depend
 	$(MAKE) $(MAKESILENT) -f CMakeFiles/sensorAPI.dir/build.make CMakeFiles/sensorAPI.dir/build
-	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --progress-dir=/home/mi/Workspace/linux-gy160-bmi/build/CMakeFiles --progress-num=4,5,6,7,8 "Built target sensorAPI"
+	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --progress-dir=/home/mi/Workspace/linux-gy160-bmi/build/CMakeFiles --progress-num=6,7,8,9 "Built target sensorAPI"
 .PHONY : CMakeFiles/sensorAPI.dir/all
 
 # Build rule for subdir invocation for target.
 CMakeFiles/sensorAPI.dir/rule: cmake_check_build_system
-	$(CMAKE_COMMAND) -E cmake_progress_start /home/mi/Workspace/linux-gy160-bmi/build/CMakeFiles 5
+	$(CMAKE_COMMAND) -E cmake_progress_start /home/mi/Workspace/linux-gy160-bmi/build/CMakeFiles 4
 	$(MAKE) $(MAKESILENT) -f CMakeFiles/Makefile2 CMakeFiles/sensorAPI.dir/all
 	$(CMAKE_COMMAND) -E cmake_progress_start /home/mi/Workspace/linux-gy160-bmi/build/CMakeFiles 0
 .PHONY : CMakeFiles/sensorAPI.dir/rule
@@ -137,13 +140,45 @@ sensorAPI: CMakeFiles/sensorAPI.dir/rule
 # codegen rule for target.
 CMakeFiles/sensorAPI.dir/codegen:
 	$(MAKE) $(MAKESILENT) -f CMakeFiles/sensorAPI.dir/build.make CMakeFiles/sensorAPI.dir/codegen
-	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --progress-dir=/home/mi/Workspace/linux-gy160-bmi/build/CMakeFiles --progress-num=4,5,6,7,8 "Finished codegen for target sensorAPI"
+	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --progress-dir=/home/mi/Workspace/linux-gy160-bmi/build/CMakeFiles --progress-num=6,7,8,9 "Finished codegen for target sensorAPI"
 .PHONY : CMakeFiles/sensorAPI.dir/codegen
 
 # clean rule for target.
 CMakeFiles/sensorAPI.dir/clean:
 	$(MAKE) $(MAKESILENT) -f CMakeFiles/sensorAPI.dir/build.make CMakeFiles/sensorAPI.dir/clean
 .PHONY : CMakeFiles/sensorAPI.dir/clean
+
+#=============================================================================
+# Target rules for target CMakeFiles/my_module.dir
+
+# All Build rule for target.
+CMakeFiles/my_module.dir/all:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/my_module.dir/build.make CMakeFiles/my_module.dir/depend
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/my_module.dir/build.make CMakeFiles/my_module.dir/build
+	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --progress-dir=/home/mi/Workspace/linux-gy160-bmi/build/CMakeFiles --progress-num=4,5 "Built target my_module"
+.PHONY : CMakeFiles/my_module.dir/all
+
+# Build rule for subdir invocation for target.
+CMakeFiles/my_module.dir/rule: cmake_check_build_system
+	$(CMAKE_COMMAND) -E cmake_progress_start /home/mi/Workspace/linux-gy160-bmi/build/CMakeFiles 2
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/Makefile2 CMakeFiles/my_module.dir/all
+	$(CMAKE_COMMAND) -E cmake_progress_start /home/mi/Workspace/linux-gy160-bmi/build/CMakeFiles 0
+.PHONY : CMakeFiles/my_module.dir/rule
+
+# Convenience name for target.
+my_module: CMakeFiles/my_module.dir/rule
+.PHONY : my_module
+
+# codegen rule for target.
+CMakeFiles/my_module.dir/codegen:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/my_module.dir/build.make CMakeFiles/my_module.dir/codegen
+	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --progress-dir=/home/mi/Workspace/linux-gy160-bmi/build/CMakeFiles --progress-num=4,5 "Finished codegen for target my_module"
+.PHONY : CMakeFiles/my_module.dir/codegen
+
+# clean rule for target.
+CMakeFiles/my_module.dir/clean:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/my_module.dir/build.make CMakeFiles/my_module.dir/clean
+.PHONY : CMakeFiles/my_module.dir/clean
 
 #=============================================================================
 # Special targets to cleanup operation of make.

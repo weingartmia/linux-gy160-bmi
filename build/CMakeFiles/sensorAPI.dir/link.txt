@@ -1,1 +1,1 @@
-/usr/bin/g++ -fPIC -g -Wl,--dependency-file=CMakeFiles/sensorAPI.dir/link.d -shared -Wl,-soname,libsensorAPI.so -o lib/Debug/libsensorAPI.so CMakeFiles/sensorAPI.dir/src/BMISensor.cpp.o CMakeFiles/sensorAPI.dir/src/Core.cpp.o CMakeFiles/sensorAPI.dir/src/pi_udp.c.o CMakeFiles/sensorAPI.dir/src/serviced.cpp.o
+/usr/bin/g++ -fPIC -g -Wl,--dependency-file=CMakeFiles/sensorAPI.dir/link.d -shared -Wl,-soname,libsensorAPI.so -o lib/Debug/libsensorAPI.so CMakeFiles/sensorAPI.dir/src/BMISensor.cpp.o CMakeFiles/sensorAPI.dir/src/Core.cpp.o CMakeFiles/sensorAPI.dir/src/bindings.cpp.o

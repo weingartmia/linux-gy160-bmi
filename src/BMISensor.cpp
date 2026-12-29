@@ -75,18 +75,15 @@ StatusType BMISensor::_initBMI(){
 
 StatusType BMISensor::_setInterface(){
     StatusType rslt  = BMI160_OK;
-    if (this->_setting.interface == I2C){
-        this->bus = new I2CBus();
-        this->_setting.id= BMI160_I2C_INTF;
-        
-        reg->setCallback([this](uint8_t dev_addr, uint8_t reg_addr, uint8_t *read_data, uint16_t len){ return this->bus->linuxWrite(dev_addr,reg_addr, read_data, len);},[this](uint8_t dev_addr, uint8_t reg_addr, uint8_t *data, uint16_t len){ return this->bus->linuxRead(dev_addr, reg_addr,data, len);} );
+    if (_setting.interface == I2C){
+   
+        reg->setCallback(new I2CBus());
         std::cout << "---Set I2C interface" << std::endl;
     }
-    else if  (this->_setting.interface == SPI){
-        this->_setting.id = BMI160_SPI_INTF;
-        this->bus = new SPIBus();
-  
-        reg->setCallback([this](uint8_t dev_addr, uint8_t reg_addr, uint8_t *read_data, uint16_t len){return this->bus->linuxWrite(dev_addr,reg_addr,read_data,len);},[this](uint8_t dev_addr, uint8_t reg_addr, uint8_t *data, uint16_t len){return this->bus->linuxRead(dev_addr,reg_addr,data,len);});
+    else if  (_setting.interface == SPI){
+        _setting.id = BMI160_SPI_INTF;
+      
+        reg->setCallback(new SPIBus());
 
         uint8_t data = 0; // spi needs dummy test
         StatusType rslt = reg->BMIGetRegs(BMI160_SPI_COMM_TEST_ADDR, &data, 1);

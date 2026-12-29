@@ -9,40 +9,19 @@
 #include <memory> 
 #include <variant>
 
+#include <cstring>
+#include <cstdint>
+#include <cerrno>
+
+#include <string>
+#include <vector>
+#include <fcntl.h>
+#include <unistd.h>
+#include <sys/ioctl.h>
+#include <linux/i2c.h>
+#include <linux/i2c-dev.h>
+
 #include <map>
-
-
-class Register{// singleton global helper for reading a writing
-    public:
-        static void makeInstance(Setting* setting);
-        static Register* getInstance();
-
-
-        StatusType BMISetRegs(uint8_t reg_addr, uint8_t *data, uint16_t len);
-        StatusType BMIGetRegs(uint8_t reg_addr, uint8_t *data, uint16_t len);
-
-        // typedef StatusType (*_write)(uint8_t dev_addr, uint8_t reg_addr, uint8_t *read_data, uint16_t len);
-        typedef std::function<StatusType(uint8_t, uint8_t, uint8_t*, uint16_t)> _read;
-        typedef std::function<StatusType(uint8_t, uint8_t, uint8_t*, uint16_t)> _write;
-
-        StatusType setCallback(_write write, _read read);
-
-        _read busReadAction; // typedef for definition in action 
-        _write busWriteAction;
-
-        StatusType read(uint8_t dev_addr, uint8_t reg_addr, uint8_t* data, uint16_t len);
-        StatusType write(uint8_t dev_addr, uint8_t reg_addr, uint8_t *read_data, uint16_t len);
-
-        void delay(uint32_t ms);
-    protected:
-        Register(Setting* setting);
-   
-    private:
-        static Register* _instance;
-        Setting * _setting;
-
-
-};
 
 
 
@@ -61,8 +40,10 @@ class RegWriter { // helper for writing series
 
 class Bus{ // virtual interface for communication
     public:
-        virtual StatusType linuxRead(uint8_t dev_addr, uint8_t reg_addr, uint8_t *data, uint16_t len)=0;
-       virtual StatusType linuxWrite(uint8_t dev_addr, uint8_t reg_addr, uint8_t *read_data, uint16_t len)=0;
+        virtual ~Bus() noexcept= default;
+        virtual StatusType linuxRead(uint8_t reg, uint8_t* data, uint16_t len)=0;
+        virtual StatusType linuxWrite( uint8_t reg_addr, uint8_t *read_data, uint16_t len)=0;
+
 
 };
 
@@ -70,18 +51,56 @@ class Bus{ // virtual interface for communication
 class I2CBus final: public Bus{
 
     public:
-        StatusType linuxRead(uint8_t dev_addr, uint8_t reg_addr, uint8_t *data, uint16_t len) override;
-        StatusType linuxWrite(uint8_t dev_addr, uint8_t reg_addr, uint8_t *read_data, uint16_t len)override;
+        I2CBus(){_fd = ::open("/dev/i2c-1",O_RDWR);};
+         ~I2CBus(){if (_fd <= 0) ::close(_fd);};
 
+        StatusType linuxRead(uint8_t reg, uint8_t* data, uint16_t len) override;
+        StatusType linuxWrite( uint8_t reg_addr, uint8_t *read_data, uint16_t len)override;
+    
+    private:
+        uint8_t _addres =0x68;
+        int _fd=-1;
 
 };
 
 class SPIBus final: public Bus{
     public:
-        StatusType linuxRead(uint8_t dev_addr, uint8_t reg_addr, uint8_t *data, uint16_t len) override;
-        StatusType linuxWrite(uint8_t dev_addr, uint8_t reg_addr, uint8_t *read_data, uint16_t len) override;
+        StatusType linuxRead(uint8_t reg, uint8_t* data, uint16_t len) override {};
+        StatusType linuxWrite( uint8_t reg_addr, uint8_t *read_data, uint16_t len) override {};
 
 };
+
+
+class Register{// singleton global helper for reading a writing
+    public:
+        static void makeInstance(Setting* setting);
+        static Register* getInstance();
+
+
+        StatusType BMISetRegs(uint8_t reg_addr, uint8_t *data, uint16_t len);
+        StatusType BMIGetRegs(uint8_t reg_addr, uint8_t *data, uint16_t len);
+        StatusType setCallback(Bus *bus) { _bus=bus;};
+
+
+        void delay(uint32_t ms);
+    
+        
+   
+    private:
+        Register(Setting* setting);
+
+
+ 
+
+        static Register* _instance;
+        Setting * _setting;
+
+        Bus * _bus;
+
+
+};
+
+
 
 
 // ----------- Classes orientented about behaviour for interrupts--------
@@ -151,10 +170,8 @@ class AbstractInterruptFactory{ // abstract factory
 
     public:
        
-        virtual StatusType enableEvent(BaseDescriptor * des);
-        virtual uint8_t _maskOperator(BaseDescriptor* des){return ((1 << des->enablePos) & des->enableMask);}
+        virtual StatusType enableEvent(BaseDescriptor * des,uint8_t data);
        
-
         static instance * getInstance() { static instance inst; return &inst; };
         
 
@@ -164,6 +181,7 @@ class AbstractInterruptFactory{ // abstract factory
         Register * reg;
     
         AbstractInterruptFactory() = default;
+        virtual ~AbstractInterruptFactory() noexcept= default;
         AbstractInterruptFactory(const AbstractInterruptFactory&) = delete;
         AbstractInterruptFactory& operator=(const AbstractInterruptFactory&) = delete;
 
@@ -183,7 +201,7 @@ class PositionInterruptFactory : public AbstractInterruptFactory<PositionInterru
 
     public:
        
-        StatusType enableEvent(BaseDescriptor * des) override;
+        StatusType enableEvent(BaseDescriptor * des,uint8_t data) override;
         StatusType setSource( PositionDescriptor * des);
       
        
@@ -215,7 +233,7 @@ class Interrupt{ // abstract class for all interrputs returned by abstract facto
         bool fired;
        
     protected:
-
+        virtual ~Interrupt() noexcept= default;
         virtual void describe() =0;
 
         des* _des;
@@ -313,8 +331,6 @@ class LowG: public Interrupt<PositionDescriptor, event::LowG>{
     public:
         void describeIntPin(Route route) override;
         void describe() override;    
-        void update(fifoRead out) override;
-
 
 };
 
@@ -352,6 +368,7 @@ class GetDataAbstraction{
         virtual SensorData *read() =0;
  
     protected:
+        virtual ~GetDataAbstraction() noexcept = default;
         SensorData *_cachedData;
 };
 
@@ -359,6 +376,7 @@ class GetDataAbstraction{
 
 class StatusReader{ // reading register centralized system 
     public:
+        ~StatusReader(){};
         StatusReader(): reg(Register::getInstance())
         {
             
@@ -376,8 +394,8 @@ class StatusReader{ // reading register centralized system
             _statusInt[s.detailsByte] = true;
             
         };
-        template <class i>
-        void _notify(i * event, fifoRead data) {event->update(data);}; // subject related notify from concrete observer
+      
+       
         StatusType _readInterruptState(fifoRead &data);
         Register* reg;
 
@@ -386,7 +404,6 @@ class StatusReader{ // reading register centralized system
             NoMotion,
             AnyMotion,
             SigMotion,
-            AnyMotion,
             Orient,
             Flat,
             Tap,
@@ -395,13 +412,16 @@ class StatusReader{ // reading register centralized system
             HighG,
             FIFOFull,
             FIFOWatermark>;
-      
-        std::vector<std::unique_ptr<observerVariant>> _events; // cached  observers 
+
+        void _notify(observerVariant * event, fifoRead data) {std::visit([&] (auto& event){
+            event.update(data);
+        }, *event);}; // subject related notify from concrete observer
+        std::vector<observerVariant> _events; // cached  observers 
         std::map<read::status, bool> _statusInt = {
-            {read::BMI160_INT_STATUS_0, false},
-            {read::BMI160_INT_STATUS_1, false},
-            {read::BMI160_INT_STATUS_2,false},
-            {read::BMI160_INT_STATUS_3, false}
+            {read::status::BMI160_INT_STATUS_0, false},
+            {read::status::BMI160_INT_STATUS_1, false},
+            {read::status::BMI160_INT_STATUS_2,false},
+            {read::status::BMI160_INT_STATUS_3, false}
         };
 
 
@@ -417,12 +437,14 @@ class InterruptCreator{ // factory method creator
        
     protected:
         virtual StatusType configureInt(Route route) =0;
+        virtual uint8_t _maskOperator(BaseDescriptor* des){ return ((1 << des->enablePos) & des->enableMask);}
+
        
         virtual void  writeReg() {}; // optional template method
 
         template<class Factory>
         StatusType _standartConfig(BaseDescriptor * des, Route route, Factory* factory ){
-            StatusType rslt =factory->enableEvent(des);
+            StatusType rslt =factory->enableEvent(des, _maskOperator(des));
             if (rslt != BMI160_OK) return rslt;
                 rslt = _pins.setIntSignal(route);
             if (rslt != BMI160_OK) return rslt;
@@ -461,7 +483,7 @@ class NoMotionCreator: public InterruptCreator<NoMotion>{
 class SigMotionCreator : public InterruptCreator<SigMotion>{
     public:
         StatusType configureInt(Route route) override;
-   
+        uint8_t _maskOperator(BaseDescriptor * des) override {return 7 & des->enableMask;};
         void writeReg() override;
 
 };

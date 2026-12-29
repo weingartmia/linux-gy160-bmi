@@ -4,7 +4,7 @@
 # compile CXX with /usr/bin/g++
 CXX_DEFINES = 
 
-CXX_INCLUDES = -I/home/mi/Workspace/linux-gy160-bmi/include -isystem /usr/include/c++/14 -isystem /usr/include/x86_64-linux-gnu/c++/14 -isystem /usr/include/c++/14/backward -isystem /usr/lib/gcc/x86_64-linux-gnu/14/include -isystem /usr/local/include -isystem /usr/include/x86_64-linux-gnu -isystem /usr/include
+CXX_INCLUDES = -I/home/mi/Workspace/linux-gy160-bmi/include
 
 CXX_FLAGS = -g -std=c++17
 

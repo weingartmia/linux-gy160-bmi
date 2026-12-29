@@ -100,52 +100,36 @@ CMakeFiles/sensorAPI.dir/src/Core.cpp.s: cmake_force
 	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green "Compiling CXX source to assembly CMakeFiles/sensorAPI.dir/src/Core.cpp.s"
 	/usr/bin/g++ $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -S /home/mi/Workspace/linux-gy160-bmi/src/Core.cpp -o CMakeFiles/sensorAPI.dir/src/Core.cpp.s
 
-CMakeFiles/sensorAPI.dir/src/pi_udp.c.o: CMakeFiles/sensorAPI.dir/flags.make
-CMakeFiles/sensorAPI.dir/src/pi_udp.c.o: /home/mi/Workspace/linux-gy160-bmi/src/pi_udp.c
-CMakeFiles/sensorAPI.dir/src/pi_udp.c.o: CMakeFiles/sensorAPI.dir/compiler_depend.ts
-	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green --progress-dir=/home/mi/Workspace/linux-gy160-bmi/build/CMakeFiles --progress-num=$(CMAKE_PROGRESS_3) "Building C object CMakeFiles/sensorAPI.dir/src/pi_udp.c.o"
-	/usr/bin/gcc $(C_DEFINES) $(C_INCLUDES) $(C_FLAGS) -MD -MT CMakeFiles/sensorAPI.dir/src/pi_udp.c.o -MF CMakeFiles/sensorAPI.dir/src/pi_udp.c.o.d -o CMakeFiles/sensorAPI.dir/src/pi_udp.c.o -c /home/mi/Workspace/linux-gy160-bmi/src/pi_udp.c
+CMakeFiles/sensorAPI.dir/src/bindings.cpp.o: CMakeFiles/sensorAPI.dir/flags.make
+CMakeFiles/sensorAPI.dir/src/bindings.cpp.o: /home/mi/Workspace/linux-gy160-bmi/src/bindings.cpp
+CMakeFiles/sensorAPI.dir/src/bindings.cpp.o: CMakeFiles/sensorAPI.dir/compiler_depend.ts
+	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green --progress-dir=/home/mi/Workspace/linux-gy160-bmi/build/CMakeFiles --progress-num=$(CMAKE_PROGRESS_3) "Building CXX object CMakeFiles/sensorAPI.dir/src/bindings.cpp.o"
+	/usr/bin/g++ $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -MD -MT CMakeFiles/sensorAPI.dir/src/bindings.cpp.o -MF CMakeFiles/sensorAPI.dir/src/bindings.cpp.o.d -o CMakeFiles/sensorAPI.dir/src/bindings.cpp.o -c /home/mi/Workspace/linux-gy160-bmi/src/bindings.cpp
 
-CMakeFiles/sensorAPI.dir/src/pi_udp.c.i: cmake_force
-	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green "Preprocessing C source to CMakeFiles/sensorAPI.dir/src/pi_udp.c.i"
-	/usr/bin/gcc $(C_DEFINES) $(C_INCLUDES) $(C_FLAGS) -E /home/mi/Workspace/linux-gy160-bmi/src/pi_udp.c > CMakeFiles/sensorAPI.dir/src/pi_udp.c.i
+CMakeFiles/sensorAPI.dir/src/bindings.cpp.i: cmake_force
+	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green "Preprocessing CXX source to CMakeFiles/sensorAPI.dir/src/bindings.cpp.i"
+	/usr/bin/g++ $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -E /home/mi/Workspace/linux-gy160-bmi/src/bindings.cpp > CMakeFiles/sensorAPI.dir/src/bindings.cpp.i
 
-CMakeFiles/sensorAPI.dir/src/pi_udp.c.s: cmake_force
-	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green "Compiling C source to assembly CMakeFiles/sensorAPI.dir/src/pi_udp.c.s"
-	/usr/bin/gcc $(C_DEFINES) $(C_INCLUDES) $(C_FLAGS) -S /home/mi/Workspace/linux-gy160-bmi/src/pi_udp.c -o CMakeFiles/sensorAPI.dir/src/pi_udp.c.s
-
-CMakeFiles/sensorAPI.dir/src/serviced.cpp.o: CMakeFiles/sensorAPI.dir/flags.make
-CMakeFiles/sensorAPI.dir/src/serviced.cpp.o: /home/mi/Workspace/linux-gy160-bmi/src/serviced.cpp
-CMakeFiles/sensorAPI.dir/src/serviced.cpp.o: CMakeFiles/sensorAPI.dir/compiler_depend.ts
-	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green --progress-dir=/home/mi/Workspace/linux-gy160-bmi/build/CMakeFiles --progress-num=$(CMAKE_PROGRESS_4) "Building CXX object CMakeFiles/sensorAPI.dir/src/serviced.cpp.o"
-	/usr/bin/g++ $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -MD -MT CMakeFiles/sensorAPI.dir/src/serviced.cpp.o -MF CMakeFiles/sensorAPI.dir/src/serviced.cpp.o.d -o CMakeFiles/sensorAPI.dir/src/serviced.cpp.o -c /home/mi/Workspace/linux-gy160-bmi/src/serviced.cpp
-
-CMakeFiles/sensorAPI.dir/src/serviced.cpp.i: cmake_force
-	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green "Preprocessing CXX source to CMakeFiles/sensorAPI.dir/src/serviced.cpp.i"
-	/usr/bin/g++ $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -E /home/mi/Workspace/linux-gy160-bmi/src/serviced.cpp > CMakeFiles/sensorAPI.dir/src/serviced.cpp.i
-
-CMakeFiles/sensorAPI.dir/src/serviced.cpp.s: cmake_force
-	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green "Compiling CXX source to assembly CMakeFiles/sensorAPI.dir/src/serviced.cpp.s"
-	/usr/bin/g++ $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -S /home/mi/Workspace/linux-gy160-bmi/src/serviced.cpp -o CMakeFiles/sensorAPI.dir/src/serviced.cpp.s
+CMakeFiles/sensorAPI.dir/src/bindings.cpp.s: cmake_force
+	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green "Compiling CXX source to assembly CMakeFiles/sensorAPI.dir/src/bindings.cpp.s"
+	/usr/bin/g++ $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -S /home/mi/Workspace/linux-gy160-bmi/src/bindings.cpp -o CMakeFiles/sensorAPI.dir/src/bindings.cpp.s
 
 # Object files for target sensorAPI
 sensorAPI_OBJECTS = \
 "CMakeFiles/sensorAPI.dir/src/BMISensor.cpp.o" \
 "CMakeFiles/sensorAPI.dir/src/Core.cpp.o" \
-"CMakeFiles/sensorAPI.dir/src/pi_udp.c.o" \
-"CMakeFiles/sensorAPI.dir/src/serviced.cpp.o"
+"CMakeFiles/sensorAPI.dir/src/bindings.cpp.o"
 
 # External object files for target sensorAPI
 sensorAPI_EXTERNAL_OBJECTS =
 
 lib/Debug/libsensorAPI.so: CMakeFiles/sensorAPI.dir/src/BMISensor.cpp.o
 lib/Debug/libsensorAPI.so: CMakeFiles/sensorAPI.dir/src/Core.cpp.o
-lib/Debug/libsensorAPI.so: CMakeFiles/sensorAPI.dir/src/pi_udp.c.o
-lib/Debug/libsensorAPI.so: CMakeFiles/sensorAPI.dir/src/serviced.cpp.o
+lib/Debug/libsensorAPI.so: CMakeFiles/sensorAPI.dir/src/bindings.cpp.o
 lib/Debug/libsensorAPI.so: CMakeFiles/sensorAPI.dir/build.make
 lib/Debug/libsensorAPI.so: CMakeFiles/sensorAPI.dir/compiler_depend.ts
 lib/Debug/libsensorAPI.so: CMakeFiles/sensorAPI.dir/link.txt
-	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green --bold --progress-dir=/home/mi/Workspace/linux-gy160-bmi/build/CMakeFiles --progress-num=$(CMAKE_PROGRESS_5) "Linking CXX shared library lib/Debug/libsensorAPI.so"
+	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green --bold --progress-dir=/home/mi/Workspace/linux-gy160-bmi/build/CMakeFiles --progress-num=$(CMAKE_PROGRESS_4) "Linking CXX shared library lib/Debug/libsensorAPI.so"
 	$(CMAKE_COMMAND) -E cmake_link_script CMakeFiles/sensorAPI.dir/link.txt --verbose=$(VERBOSE)
 
 # Rule to build all files generated by this target.

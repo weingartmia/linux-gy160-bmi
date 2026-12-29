@@ -5,7 +5,7 @@
 
 
 #include <unistd.h>
-#include <linux/i2c-dev.h>
+
 
 Register::Register(Setting* setting):
 _setting(setting)
@@ -62,16 +62,6 @@ Register * Register::getInstance(){
     return _instance;
 }
 
-StatusType Register::setCallback(_write write, _read read){ // setting callback for writing and reading from chip
-   
-    if (!write || !read) return BMI160_E_NULL_PTR;   // works for function pointers and std::function
-    busWriteAction = std::move(write);
-    busReadAction  = std::move(read);
-    
-    return BMI160_OK;
-
-}
-
 StatusType Register::BMIGetRegs(uint8_t reg_addr, uint8_t *data, uint16_t len){ // reading from buffer
     StatusType rslt = BMI160_OK;
     uint8_t count = 0;
@@ -81,10 +71,10 @@ StatusType Register::BMIGetRegs(uint8_t reg_addr, uint8_t *data, uint16_t len){ 
     
     
         /* Configuring reg_addr for SPI Interface */
-    if (this->_setting->interface== BMI160_SPI_INTF) reg_addr = (reg_addr & BMI160_SPI_WR_MASK);
+    if (_setting->interface== BMI160_SPI_INTF) reg_addr = (reg_addr & BMI160_SPI_WR_MASK);
         
     if ((_setting->accelConfig.power == Accel::powerMode::BMI160_ACCEL_NORMAL_MODE) ||(_setting->gyroConfig.power == Gyro::powerMode::BMI160_GYRO_NORMAL_MODE)){
-            rslt = write(this->_setting->id, reg_addr, data, len);
+            rslt = _bus->linuxWrite( reg_addr, data, len);
             /* Kindly refer bmi160 data sheet section 3.2.4 */
             delay(1);
     }
@@ -93,7 +83,7 @@ StatusType Register::BMIGetRegs(uint8_t reg_addr, uint8_t *data, uint16_t len){ 
              * suspend & low power mode */
             for (; count < len; count++)
             {
-                rslt = write(this->_setting->id, reg_addr, &data[count], 1);
+                rslt = _bus->linuxWrite( reg_addr, &data[count], 1);
                 reg_addr++;
                 /* Kindly refer bmi160 data sheet section 3.2.4 */
                 delay(1);
@@ -113,36 +103,64 @@ StatusType Register::BMISetRegs(uint8_t reg_addr, uint8_t *data, uint16_t len){ 
     }
  
         /* Configuring reg_addr for SPI Interface */
-    if (this->_setting->interface == SPI)
+    if (_setting->interface == SPI)
     {
         reg_addr = (reg_addr | BMI160_SPI_RD_MASK);
     }
 
-    rslt = read(this->_setting->id, reg_addr, data, len);
+    rslt = _bus->linuxRead( reg_addr, data, len);
    
     return rslt;
 
 
 }
 
-StatusType Register:: read(uint8_t dev_addr, uint8_t reg_addr, uint8_t* data, uint16_t len){
-    StatusType rslt;
-    if (this->busReadAction){
-       rslt  =    this->busReadAction(dev_addr,reg_addr,data,len);
-    }
-    return rslt;
-}
-
-StatusType Register ::write(uint8_t dev_addr, uint8_t reg_addr, uint8_t *read_data, uint16_t len){
-    StatusType rslt;
-    if (busWriteAction){
-        rslt =busWriteAction(dev_addr,reg_addr,read_data,len);
-    }
-    return rslt;
-}
 
 void Register::delay(uint32_t ms){
     usleep(ms*1000);
+}
+
+StatusType I2CBus::linuxWrite( uint8_t reg, uint8_t *data, uint16_t len){
+    if (!data || len == 0) return BMI160_E_NULL_PTR;
+        if (_fd < 0) return BMI160_E_COM_FAIL;
+
+        std::vector<uint8_t> buf(1 + len);
+        buf[0] = reg;
+        std::memcpy(buf.data() + 1, data, len);
+
+        i2c_msg msg = {};
+        msg.addr  = _addres;
+        msg.flags = 0;
+        msg.len   = static_cast<uint16_t>(buf.size());
+        msg.buf   = buf.data();
+
+        i2c_rdwr_ioctl_data txn{};
+        txn.msgs  = &msg;
+        txn.nmsgs = 1;
+
+        return (::ioctl(_fd, I2C_RDWR, &txn) == 1) ? BMI160_OK : BMI160_E_COM_FAIL;
+}
+
+StatusType I2CBus ::linuxRead(uint8_t reg, uint8_t* data, uint16_t len){
+        if (!data || len == 0) return BMI160_E_NULL_PTR;
+        if (_fd < 0) return BMI160_E_COM_FAIL;
+
+        i2c_msg msgs[2] = {};
+        msgs[0].addr  = _addres;
+        msgs[0].flags = 0;                  // write: the register address
+        msgs[0].len   = 1;
+        msgs[0].buf   = &reg;
+
+        msgs[1].addr  = _addres;
+        msgs[1].flags = I2C_M_RD;           // read: the data
+        msgs[1].len   = len;
+        msgs[1].buf   = data;
+
+        i2c_rdwr_ioctl_data txn{};
+        txn.msgs  = msgs;
+        txn.nmsgs = 2;
+
+        return (::ioctl(_fd, I2C_RDWR, &txn) == 2) ? BMI160_OK : BMI160_E_COM_FAIL;
 }
 
 StatusType RegWriter::flush(){
@@ -156,7 +174,7 @@ StatusType RegWriter::flush(){
             uint8_t last = first;
             size_t j = i;
 
-            while (j < items.size() && items[j].adress <= last + 1) last = items[j++].adress;   // contiguous run
+            while (j < items.size() && items[j].adress <= last + 1) last = items[j++].adress;   // continuous run
 
             const uint8_t n = last - first + 1;
             if (n > 4) return BMI160_E_OUT_OF_RANGE;
@@ -380,7 +398,7 @@ Event* InterruptCreator<Event>::make(Route route){
         delete _prototype;
         return BMI160_E_INVALID_INPUT;
     }
-    _reader updateStatusInt(_prototype->getDes()->read*);
+    _reader.updateStatusInt(_prototype->getDes().read);
 
     StatusType rslt=configureInt(route);
 
@@ -410,16 +428,15 @@ StatusType AbstractInterruptFactory<instance>::mapFeatureInterrupt(BaseDescripto
 }
 
 template <class instance>
-StatusType AbstractInterruptFactory<instance>::enableEvent(BaseDescriptor* des){
+StatusType AbstractInterruptFactory<instance>::enableEvent(BaseDescriptor* des, uint8_t d){
 
     StatusType rslt;
     uint8_t data = 0;
     
     rslt = reg->BMIGetRegs(des->enableReg, &data, 1);
-    if (rslt == BMI160_OK)
-    {
-
-        data = helper::setField(data,des->enableMask,0,_maskOperator(des));
+    if (rslt == BMI160_OK){
+      
+        data = helper::setField(data,des->enableMask,0,d);
         rslt = reg->BMISetRegs(des->enableReg, &data, 1);
     }
 
@@ -465,7 +482,7 @@ StatusType SystemInterruptFactory::mapHardwareInterrupt(BaseDescriptor * des, Ro
 }
 
 
-StatusType PositionInterruptFactory::enableEvent(BaseDescriptor* des){
+StatusType PositionInterruptFactory::enableEvent(BaseDescriptor* des, uint8_t d){
    
     uint8_t data = 0;
 
@@ -492,9 +509,6 @@ StatusType PositionInterruptFactory::setSource(PositionDescriptor * des){
     rslt = reg->BMIGetRegs(des->enableReg, &data, 1);
     if (rslt == BMI160_OK)
     {
-        // temp = data & ~des->source;
-      
-        // data = temp | ((0 << des->sourcePos) & des->source);
         data = helper::setField(data,des->source,des->sourcePos,0);
       
         rslt = reg->BMISetRegs(des->enableReg, &data, 1);
@@ -510,9 +524,9 @@ StatusType PositionInterruptFactory::setSource(PositionDescriptor * des){
 StatusType DataReadyCreator::configureInt(Route route ){
     SystemInterruptFactory * factory = SystemInterruptFactory::getInstance();
     BaseDescriptor * des = _prototype->getDes();
-    factory->enableEvent(des);
+    factory->enableEvent(des, _maskOperator(des));
     _pins.setIntSignal(route);
-    factory->mapHardwareInterrupt(des, route);
+   return factory->mapHardwareInterrupt(des, route);
 
 }
 
@@ -532,7 +546,7 @@ StatusType NoMotionCreator::configureInt(Route route ){
     
     _standartConfig(des,route,factory);
     factory->setSource(des);
-    _writer->flush(); // write no motion duration
+   return _writer->flush(); // write no motion duration
 
 }
 void SigMotionCreator::writeReg(){
@@ -551,12 +565,12 @@ StatusType SigMotionCreator::configureInt(Route route){
 
     PositionDescriptor * des= _prototype->getDes();
     writeReg();
-    factorySys->enableEvent(des);
+    factorySys->enableEvent(des,_maskOperator(des));
     _pins.setIntSignal(route);
     factory->mapFeatureInterrupt(des,route);
     factory->setSource(des);
    
-    _writer->flush(); // set significant motion duration
+  return _writer->flush(); // set significant motion duration
 }
 
 StatusType AnyMotionCreator::configureInt(Route route){
@@ -565,7 +579,7 @@ StatusType AnyMotionCreator::configureInt(Route route){
     writeReg();
     _standartConfig(des, route, factory);
     factory->setSource(des);
-    _writer->flush();
+   return  _writer->flush();
 
 }
 
@@ -581,7 +595,7 @@ StatusType StepDetectCreator::configureInt(Route route){
    BaseDescriptor * des = _prototype->getDes();
    writeReg(); // set step detect parametres
    _standartConfig(des,route,factory); 
-   _writer->flush();// write step detect parametres
+   return _writer->flush();// write step detect parametres
 
 }
 
@@ -612,7 +626,7 @@ StatusType OrientCreator::configureInt(Route route){
     BaseDescriptor * des= _prototype->getDes();
     writeReg();
     _standartConfig(des,route, factory);
-    _writer->flush();
+    return _writer->flush();
 
 }
 
@@ -636,11 +650,11 @@ StatusType TapCreator::configureInt(Route route){
     SystemInterruptFactory * factorySys = SystemInterruptFactory::getInstance();
     PositionDescriptor * des= _prototype->getDes();
     writeReg();
-    factorySys->enableEvent(des);
+    factorySys->enableEvent(des,_maskOperator(des));
     _pins.setIntSignal(route);
     factory->mapFeatureInterrupt(des, route);
     factory->setSource(des);
-    _writer->flush(); // write tap params
+    return _writer->flush(); // write tap params
 
 
 }
@@ -661,7 +675,7 @@ StatusType FlatCreator::configureInt(Route route){
     BaseDescriptor * des= _prototype->getDes();
     writeReg();
     _standartConfig(des,route, factory);
-    _writer->flush();
+    return _writer->flush();
 
     
 }
@@ -678,11 +692,11 @@ StatusType LowGCreator ::configureInt(Route route){
     SystemInterruptFactory * factorySys = SystemInterruptFactory::getInstance();
     PositionDescriptor * des= _prototype->getDes();
     writeReg();
-    factorySys->enableEvent(des);
+    factorySys->enableEvent(des,_maskOperator(des));
     _pins.setIntSignal(route);
     factory->mapFeatureInterrupt(des, route);
     factory->setSource(des);
-    _writer->flush(); // write low g params and duration
+    return _writer->flush(); // write low g params and duration
 
 }
 
@@ -699,11 +713,11 @@ StatusType HighGCreator::configureInt(Route route){
   
     PositionDescriptor * des= _prototype->getDes();
     writeReg();
-    factory->enableEvent(des);
+    factory->enableEvent(des,_maskOperator(des));
     _pins.setIntSignal(route);
     factory->mapFeatureInterrupt(des, route);
     factory->setSource(des);
-    _writer->flush(); // write high g params
+   return _writer->flush(); // write high g params
 
 }
 
@@ -718,18 +732,18 @@ void HighGCreator :: writeReg(){
 StatusType FIFOFullCreator ::configureInt(Route route){
     SystemInterruptFactory * factory = SystemInterruptFactory::getInstance();
     BaseDescriptor * des = _prototype->getDes();
-    factory->enableEvent(des);
+    factory->enableEvent(des,_maskOperator(des));
     _pins.setIntSignal(route);
-    factory->mapHardwareInterrupt(des, route);
+    return factory->mapHardwareInterrupt(des, route);
 
 }
 
 StatusType FIFOWatermarkCreator::configureInt(Route route){
     SystemInterruptFactory * factory = SystemInterruptFactory::getInstance();
     BaseDescriptor * des = _prototype->getDes();
-    factory->enableEvent(des);
+    factory->enableEvent(des,_maskOperator(des));
     _pins.setIntSignal(route);
-    factory->mapHardwareInterrupt(des, route);
+    return factory->mapHardwareInterrupt(des, route);
 
 }
 
@@ -1185,19 +1199,19 @@ StatusType StatusReader::_readInterruptState(fifoRead &data){
 
     StatusType rslt;
 
-        if (_statusInt.find(r::status::BMI160_INT_STATUS_0)){
+        if (_statusInt.at(r::status::BMI160_INT_STATUS_0)){
             rslt = reg->BMIGetRegs(BMI160_INT_STATUS_ADDR, &data.data[r::status::BMI160_INT_STATUS_0], 1);
             if (rslt != BMI160_OK) return rslt;
         }
-        if (_statusInt.find(r::status::BMI160_INT_STATUS_1)){
+        if (_statusInt.at(r::status::BMI160_INT_STATUS_1)){
             rslt = reg->BMIGetRegs(BMI160_INT_STATUS_ADDR + 1, &data.data[r::status::BMI160_INT_STATUS_1], 1);
             if (rslt != BMI160_OK) return rslt;
         }
-        if (_statusInt.find(r::status::BMI160_INT_STATUS_2)){
+        if (_statusInt.at(r::status::BMI160_INT_STATUS_2)){
             rslt = reg->BMIGetRegs(BMI160_INT_STATUS_ADDR + 2, &data.data[r::status::BMI160_INT_STATUS_2], 1);
             if (rslt != BMI160_OK) return rslt;
         }
-        if (_statusInt.find(r::status::BMI160_INT_STATUS_3)){
+        if (_statusInt.at(r::status::BMI160_INT_STATUS_3)){
             rslt = reg->BMIGetRegs(BMI160_INT_STATUS_ADDR + 3, &data.data[r::status::BMI160_INT_STATUS_3], 1);
         }
     
@@ -1214,20 +1228,17 @@ StatusType StatusReader::readEvent(){
    if ( rslt != BMI160_OK) return rslt;
     
  
-    for (size_t i =0; i<_events.size();i++){
- 
-            _notify <_events[i]>(data);
-    }  
+    for (observerVariant &event: _events){
+            _notify(&event,data);
+    } 
+    return BMI160_OK; 
 }
 
 
 // ----------FIFO handling --------------
 StatusType FIFOHandling ::init(Setting * _settings){
     _info= &_settings->fifo;
-    _setFIFOConfig(&_settings->enable,1);
-
-
-
+    return _setFIFOConfig(&_settings->enable,1);
 }
 SensorData * FIFOHandling::read(){
     if (_watermark->fired || _cachedData ==NULL) {
@@ -1299,12 +1310,13 @@ bool FIFOHandling::_checkSkippedFrames(){
             case FIFOHandling::FrameStatus::OverRead:
                 return false;  
             case FIFOHandling::FrameStatus::Ok:
-                return true;       
+                break;     
             default:
                 break;
         }
         i +=pal+1;
     }
+    return true;
 
 }
 

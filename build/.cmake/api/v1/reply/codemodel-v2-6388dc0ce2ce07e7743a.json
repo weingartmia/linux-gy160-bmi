@@ -7,7 +7,7 @@
 				{
 					"build" : ".",
 					"hasInstallRule" : true,
-					"jsonFile" : "directory-.-Debug-8e9d17988c598323bd95.json",
+					"jsonFile" : "directory-.-Debug-0855cc07d0879787029e.json",
 					"minimumCMakeVersion" : 
 					{
 						"string" : "3.15"
@@ -17,7 +17,8 @@
 					"targetIndexes" : 
 					[
 						0,
-						1
+						1,
+						2
 					]
 				}
 			],
@@ -33,7 +34,8 @@
 					"targetIndexes" : 
 					[
 						0,
-						1
+						1,
+						2
 					]
 				}
 			],
@@ -42,14 +44,21 @@
 				{
 					"directoryIndex" : 0,
 					"id" : "bmi_sensor::@6890427a1f51a3e7e1df",
-					"jsonFile" : "target-bmi_sensor-Debug-b496062a3fdef361348f.json",
+					"jsonFile" : "target-bmi_sensor-Debug-9a5829d5d376d58a2182.json",
 					"name" : "bmi_sensor",
 					"projectIndex" : 0
 				},
 				{
 					"directoryIndex" : 0,
+					"id" : "my_module::@6890427a1f51a3e7e1df",
+					"jsonFile" : "target-my_module-Debug-112f23d33c8cd925705e.json",
+					"name" : "my_module",
+					"projectIndex" : 0
+				},
+				{
+					"directoryIndex" : 0,
 					"id" : "sensorAPI::@6890427a1f51a3e7e1df",
-					"jsonFile" : "target-sensorAPI-Debug-859f6665e422059620ec.json",
+					"jsonFile" : "target-sensorAPI-Debug-3bfddd1e6b5b793afc2e.json",
 					"name" : "sensorAPI",
 					"projectIndex" : 0
 				}

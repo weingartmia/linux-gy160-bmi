@@ -1,0 +1,1 @@
+/usr/bin/g++ -fPIC -g -Wl,--dependency-file=CMakeFiles/my_module.dir/link.d -shared  -o lib/Debug/my_module.cpython-313-x86_64-linux-gnu.so CMakeFiles/my_module.dir/src/bindings.cpp.o

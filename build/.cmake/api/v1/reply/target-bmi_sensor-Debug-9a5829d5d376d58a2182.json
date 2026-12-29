@@ -50,34 +50,6 @@
 				{
 					"backtrace" : 2,
 					"path" : "/home/mi/Workspace/linux-gy160-bmi/include"
-				},
-				{
-					"isSystem" : true,
-					"path" : "/usr/include/c++/14"
-				},
-				{
-					"isSystem" : true,
-					"path" : "/usr/include/x86_64-linux-gnu/c++/14"
-				},
-				{
-					"isSystem" : true,
-					"path" : "/usr/include/c++/14/backward"
-				},
-				{
-					"isSystem" : true,
-					"path" : "/usr/lib/gcc/x86_64-linux-gnu/14/include"
-				},
-				{
-					"isSystem" : true,
-					"path" : "/usr/local/include"
-				},
-				{
-					"isSystem" : true,
-					"path" : "/usr/include/x86_64-linux-gnu"
-				},
-				{
-					"isSystem" : true,
-					"path" : "/usr/include"
 				}
 			],
 			"language" : "CXX",

@@ -207,6 +207,19 @@ sensorAPI/fast:
 	$(MAKE) $(MAKESILENT) -f CMakeFiles/sensorAPI.dir/build.make CMakeFiles/sensorAPI.dir/build
 .PHONY : sensorAPI/fast
 
+#=============================================================================
+# Target rules for targets named my_module
+
+# Build rule for target.
+my_module: cmake_check_build_system
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/Makefile2 my_module
+.PHONY : my_module
+
+# fast build rule for target.
+my_module/fast:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/my_module.dir/build.make CMakeFiles/my_module.dir/build
+.PHONY : my_module/fast
+
 src/BMISensor.o: src/BMISensor.cpp.o
 .PHONY : src/BMISensor.o
 
@@ -261,53 +274,32 @@ src/Core.cpp.s:
 	$(MAKE) $(MAKESILENT) -f CMakeFiles/sensorAPI.dir/build.make CMakeFiles/sensorAPI.dir/src/Core.cpp.s
 .PHONY : src/Core.cpp.s
 
-src/pi_udp.o: src/pi_udp.c.o
-.PHONY : src/pi_udp.o
+src/bindings.o: src/bindings.cpp.o
+.PHONY : src/bindings.o
 
 # target to build an object file
-src/pi_udp.c.o:
-	$(MAKE) $(MAKESILENT) -f CMakeFiles/sensorAPI.dir/build.make CMakeFiles/sensorAPI.dir/src/pi_udp.c.o
-.PHONY : src/pi_udp.c.o
+src/bindings.cpp.o:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/sensorAPI.dir/build.make CMakeFiles/sensorAPI.dir/src/bindings.cpp.o
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/my_module.dir/build.make CMakeFiles/my_module.dir/src/bindings.cpp.o
+.PHONY : src/bindings.cpp.o
 
-src/pi_udp.i: src/pi_udp.c.i
-.PHONY : src/pi_udp.i
-
-# target to preprocess a source file
-src/pi_udp.c.i:
-	$(MAKE) $(MAKESILENT) -f CMakeFiles/sensorAPI.dir/build.make CMakeFiles/sensorAPI.dir/src/pi_udp.c.i
-.PHONY : src/pi_udp.c.i
-
-src/pi_udp.s: src/pi_udp.c.s
-.PHONY : src/pi_udp.s
-
-# target to generate assembly for a file
-src/pi_udp.c.s:
-	$(MAKE) $(MAKESILENT) -f CMakeFiles/sensorAPI.dir/build.make CMakeFiles/sensorAPI.dir/src/pi_udp.c.s
-.PHONY : src/pi_udp.c.s
-
-src/serviced.o: src/serviced.cpp.o
-.PHONY : src/serviced.o
-
-# target to build an object file
-src/serviced.cpp.o:
-	$(MAKE) $(MAKESILENT) -f CMakeFiles/sensorAPI.dir/build.make CMakeFiles/sensorAPI.dir/src/serviced.cpp.o
-.PHONY : src/serviced.cpp.o
-
-src/serviced.i: src/serviced.cpp.i
-.PHONY : src/serviced.i
+src/bindings.i: src/bindings.cpp.i
+.PHONY : src/bindings.i
 
 # target to preprocess a source file
-src/serviced.cpp.i:
-	$(MAKE) $(MAKESILENT) -f CMakeFiles/sensorAPI.dir/build.make CMakeFiles/sensorAPI.dir/src/serviced.cpp.i
-.PHONY : src/serviced.cpp.i
+src/bindings.cpp.i:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/sensorAPI.dir/build.make CMakeFiles/sensorAPI.dir/src/bindings.cpp.i
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/my_module.dir/build.make CMakeFiles/my_module.dir/src/bindings.cpp.i
+.PHONY : src/bindings.cpp.i
 
-src/serviced.s: src/serviced.cpp.s
-.PHONY : src/serviced.s
+src/bindings.s: src/bindings.cpp.s
+.PHONY : src/bindings.s
 
 # target to generate assembly for a file
-src/serviced.cpp.s:
-	$(MAKE) $(MAKESILENT) -f CMakeFiles/sensorAPI.dir/build.make CMakeFiles/sensorAPI.dir/src/serviced.cpp.s
-.PHONY : src/serviced.cpp.s
+src/bindings.cpp.s:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/sensorAPI.dir/build.make CMakeFiles/sensorAPI.dir/src/bindings.cpp.s
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/my_module.dir/build.make CMakeFiles/my_module.dir/src/bindings.cpp.s
+.PHONY : src/bindings.cpp.s
 
 # Help Target
 help:
@@ -324,6 +316,7 @@ help:
 	@echo "... package_source"
 	@echo "... rebuild_cache"
 	@echo "... bmi_sensor"
+	@echo "... my_module"
 	@echo "... sensorAPI"
 	@echo "... src/BMISensor.o"
 	@echo "... src/BMISensor.i"
@@ -331,12 +324,9 @@ help:
 	@echo "... src/Core.o"
 	@echo "... src/Core.i"
 	@echo "... src/Core.s"
-	@echo "... src/pi_udp.o"
-	@echo "... src/pi_udp.i"
-	@echo "... src/pi_udp.s"
-	@echo "... src/serviced.o"
-	@echo "... src/serviced.i"
-	@echo "... src/serviced.s"
+	@echo "... src/bindings.o"
+	@echo "... src/bindings.i"
+	@echo "... src/bindings.s"
 .PHONY : help
 
 
