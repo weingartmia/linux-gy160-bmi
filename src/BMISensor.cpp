@@ -41,7 +41,6 @@ SensorData BMISensor::readGyro(){
     return * gyro->read();
 }
 
-
 // --------------- Init--------------
 StatusType BMISensor::_initBMI(){
     StatusType rslt = BMI160_OK;
